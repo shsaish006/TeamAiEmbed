@@ -1,0 +1,38 @@
+# Node / npm
+node_modules/
+npm-debug.log*
+
+# Build output
+dist/
+build/
+
+# Environment secrets — NEVER commit
+.env
+.env.local
+.env.production
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Temp / archive files
+*.tar.gz
+*.zip
+*.log
+
+# Drizzle migrations (generated)
+drizzle/

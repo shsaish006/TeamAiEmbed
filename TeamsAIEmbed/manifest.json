@@ -1,0 +1,51 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.16/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.16",
+  "version": "1.0.0",
+  "id": "e932314a-579c-45fb-a5fc-eb69d2d09dfb",
+  "packageName": "com.topcoder.teams.aiassistant",
+  "developer": {
+    "name": "Topcoder Enterprise",
+    "websiteUrl": "https://www.topcoder.com",
+    "privacyUrl": "https://www.topcoder.com/privacy",
+    "termsOfUseUrl": "https://www.topcoder.com/terms"
+  },
+  "name": {
+    "short": "Enterprise AI Assistant",
+    "full": "Enterprise AI Assistant with RAG & MCP Gateway"
+  },
+  "description": {
+    "short": "Conversational AI agent orchestrated through Bedrock and Topcoder MCP.",
+    "full": "Advanced AI agent that uses AWS Bedrock LLMs and Topcoder MCP Gateway to execute enterprise operations like project status checks, user management, and performance diagnostics inside Microsoft Teams."
+  },
+  "icons": {
+    "outline": "outline.png",
+    "color": "color.png"
+  },
+  "accentColor": "#6264A7",
+  "staticTabs": [
+    {
+      "entityId": "ai_assistant_tab",
+      "name": "AI Assistant Hub",
+      "contentUrl": "https://<<YOUR_DOMAIN>>/",
+      "websiteUrl": "https://<<YOUR_DOMAIN>>/",
+      "scopes": [
+        "personal"
+      ]
+    }
+  ],
+  "permissions": [
+    "identity",
+    "messageTeamMembers"
+  ],
+  "validDomains": [
+    "<<YOUR_DOMAIN>>",
+    "*.replit.app",
+    "*.replit.dev",
+    "login.microsoftonline.com"
+  ],
+  "webApplicationInfo": {
+    "id": "<<TEAMS_APP_CLIENT_ID>>",
+    "resource": "api://<<YOUR_DOMAIN>>/<<TEAMS_APP_CLIENT_ID>>"
+  }
+}

@@ -1,0 +1,137 @@
+Challenge Overview
+Design and develop a Microsoft Teams Tab-based application embedding an AI Agent that reasons using AWS Bedrock LLMs and orchestrates tool execution via Topcoder MCP Gateway. The application will support SSO, and a responsive tab UI with friendly End User capabilities.
+
+Goals
+Build a production-ready Microsoft Teams Tabs App with conversational AI capabilities.
+Integrate AWS Bedrock for LLM inference and Topcoder MCP Gateway for tool orchestration.
+Allow Users to interact with tools through a friendly UI powered by AI reasoning.
+Features
+1. Microsoft Teams Tab App
+Built using React + Fluent UI
+Installed in Teams and rendered as a tab
+SSO via Azure AD / Entra ID
+When the user opens the Teams tab, Microsoft Teams injects an authentication token.
+The frontend sends this token to the backend with each request.
+The backend validates this token to ensure the user belongs to the same Microsoft 365 tenant / organization.
+Only validated users from the tenant are allowed to interact with the agent and invoke tools.
+Tenant-aware installation
+Microsoft Teams Tab App Documentation
+2. AI Agent (LLM via AWS Bedrock)
+Uses LangChain JS with
+@langchain/community/llms/bedrock
+Supports:
+Prompt orchestration
+Conversation memory
+Streaming responses
+Retry/fallback for throttling and timeouts
+AWS Bedrock Overview
+LangChain JS
+LangChain Python MCP Adapter (Optional)
+3. MCP Gateway Integration
+Connects securely to Topcoder MCP Gateway
+
+Provided in forums: sample Python code for how to connect to the MCP tools.
+Agent can:
+
+Select tools based on prompt
+Call tools and return structured responses
+Typed schemas for tools
+
+Environment-aware (dev/test/prod) - make it configurable
+
+No secrets in code (all in Key Vault / Secrets Manager)
+
+Topcoder MCP Endpoint
+
+4. End User UX
+User logs in via SSO
+
+Main interface provides:
+
+Prompt input (chat-like)
+AI-generated summaries
+Tool execution results (Adaptive cards/cards/tables)
+Feedback/status indicators (loading, retry, success/failure)
+5. Expected User Experience and Interactions
+The app should deliver an intuitive and efficient experience for non-technical users to interact with backend tools through AI.
+
+a. Login & Role-based Access
+Users land on the tab and are automatically signed in via SSO
+The app identifies the user and displays corresponding UI
+b. Prompt Interaction
+A text input box lets the user type a request (e.g., "Get current project status")
+Upon submission, the agent parses and responds
+The UI shows AI status/progress indicator during processing, (e.g. Thinking, Calling XX tool, processing yyy .. etc)
+The user should not be allowed to send new response until AI finishes or a stop button should be used (like ChatGPT)
+c. Streaming Response
+For longer responses, content streams token-by-token (ChatGPT-like experience)
+UI updates in real-time as the model responds
+d. Tool Invocation Flow
+The LLM selects and invokes an MCP tool behind the scenes
+
+UI may show:
+
+"Invoking Tool: ToolName"
+Result section with structured content (table, adaptive cards, or text)
+If parameters are missing, the bot prompts the user for them
+
+e. Error Handling & Retry
+If a tool fails or times out, the agent retries or gracefully shows an error message
+Common user-friendly errors: "Tool unavailable", "Missing input", "Try again later"
+f. History / Memory
+(Optional) Session memory retained per user so they can ask follow-up questions
+Example: "What about last week?"
+g. Chat History Side Panel
+Users will have access to a side panel showing their chat history
+
+History will display:
+
+Prompt entered
+AI responses
+Tool names invoked (if any)
+Timestamps
+Users can click a past interaction to view the full exchange in the main panel
+
+The panel should support filters (e.g., Today, This Week) and optional search by keyword or tool name
+
+Technology Stack
+UI: React.js + Fluent UI (Teams UI)
+Auth: Azure AD SSO
+Agent: Python LangChain MCP Adapter OR Node.js LangChain JS + AWS Bedrock
+Tool Invocation: Topcoder MCP Gateway (API)
+Secrets Management: Azure Key Vault (Docs) or AWS Secrets Manager (Docs)
+Hosting: AWS (container or static site + backend)
+Deliverables
+Source code for:
+
+Teams Tab App UI
+Agent logic (Bedrock + MCP integration)
+Teams manifest
+
+Documentation:
+
+Architecture & sequence diagrams
+Security and IAM configuration
+Deployment instructions
+User Guide
+Demo video:
+
+App installation
+SSO flow
+User flow with 2 tool executions
+References & Resources
+Microsoft Teams Tab App Dev
+Bot Framework SDK for Node.js
+Azure AD Authentication for Teams Apps
+LangChain JS
+LangChain Python + MCP
+AWS Bedrock
+Topcoder MCP Gateway API
+Azure Key Vault
+AWS Secrets Manager
+Acceptance Criteria
+App installs as a tab in Teams and authenticates using Azure AD
+Users can enter prompts and receive streaming AI responses
+At least 2 external MCP tools are integrated and callable via the agent
+Secrets are securely stored and never hardcoded
+Deployment is reproducible manually via documented steps
