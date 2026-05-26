@@ -1,118 +1,106 @@
-# 🤖 Enterprise AI Assistant — Microsoft Teams Tab
+# Enterprise AI Assistant — Microsoft Teams Tab Application
 
-> **A production-ready, full-stack agentic AI assistant** embedded in Microsoft Teams, powered by AWS Bedrock, LangChain, Topcoder MCP Gateway, Hybrid RAG, and real-time WebSocket thought-streaming — with stunning Outlook-inspired dark glassmorphism UI.
-
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue?logo=typescript)](https://www.typescriptlang.org/)
-[![Python](https://img.shields.io/badge/Python-3.11-green?logo=python)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110-teal?logo=fastapi)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-18-blue?logo=react)](https://react.dev/)
-[![AWS Bedrock](https://img.shields.io/badge/AWS_Bedrock-Amazon_Titan-orange?logo=amazonaws)](https://aws.amazon.com/bedrock/)
-[![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
+A production-grade, full-stack agentic AI assistant embedded in Microsoft Teams. The system is built on a dual-stack architecture combining a TypeScript/Express primary backend with a Python/FastAPI secondary backend, unified by a shared PostgreSQL schema, real-time WebSocket communication, and a multi-stage cognitive reasoning pipeline powered by AWS Bedrock and the Topcoder MCP Gateway.
 
 ---
 
-## 📑 Table of Contents
+## Table of Contents
 
-1. [Project Overview](#-project-overview)
-2. [System Architecture](#-system-architecture)
-3. [Component Deep-Dive](#-component-deep-dive)
-4. [Database Schema & ERD](#-database-schema--erd)
-5. [Agentic State Manager & Thought Streaming](#-agentic-state-manager--thought-streaming)
-6. [Authentication — SSO & Passwordless Login](#-authentication--sso--passwordless-login)
-7. [RAG (Retrieval-Augmented Generation) Pipeline](#-retrieval-augmented-generation-pipeline)
-8. [Topcoder MCP Gateway Tool Orchestration](#-topcoder-mcp-gateway-tool-orchestration)
-9. [Role-Based AI Personalization](#-role-based-ai-personalization)
-10. [Entra ID (Azure AD) Configuration](#-entra-id-azure-ad-configuration)
-11. [AWS IAM & Bedrock Configuration](#-aws-iam--bedrock-configuration)
-12. [Environment Variables Reference](#-environment-variables-reference)
-13. [Quick Start & Local Development](#-quick-start--local-development)
-14. [Production Deployment](#-production-deployment)
-15. [Frontend Component Tree](#-frontend-component-tree)
-16. [Backend File Structure](#-backend-file-structure)
-17. [API Endpoints Reference](#-api-endpoints-reference)
-18. [WebSocket Protocol](#-websocket-protocol)
-19. [Teams App Manifest Setup](#-teams-app-manifest-setup)
-20. [User Guide](#-user-guide)
-
----
-
-## 🚀 Project Overview
-
-The **Enterprise AI Assistant** is a Microsoft Teams Tab application that delivers a next-generation conversational AI agent capable of:
-
-- **Passwordless Custom Registration** — anybody can login by filling in their professional profile (email, name, role, department)
-- **Microsoft Entra ID SSO** — automatic token injection when running inside Microsoft Teams
-- **Advanced RAG** — upload documents to a knowledge base and have the AI cite them in answers
-- **Agentic Thought Streaming** — watch the AI think step-by-step (RAG Search → Tool Discovery → Synthesis → Self-Correction) in real-time
-- **Topcoder MCP Gateway** — pluggable JSON-RPC tools (Project Status, User Management, Data Analysis)
-- **Role-Adaptive Responses** — the AI tailors vocabulary, depth, and structure to the user's professional role
-- **Dual Backend** — TypeScript/Express (primary) + Python/FastAPI (parallel, portable)
+1. [Project Philosophy and Design Goals](#1-project-philosophy-and-design-goals)
+2. [System Architecture](#2-system-architecture)
+3. [Request Lifecycle and Data Flow](#3-request-lifecycle-and-data-flow)
+4. [Database Schema and Relational Model](#4-database-schema-and-relational-model)
+5. [Agentic State Machine and Cognitive Pipeline](#5-agentic-state-machine-and-cognitive-pipeline)
+6. [Authentication Theory — SSO and Passwordless Login](#6-authentication-theory--sso-and-passwordless-login)
+7. [Retrieval-Augmented Generation Pipeline](#7-retrieval-augmented-generation-pipeline)
+8. [Topcoder MCP Gateway and Tool Orchestration](#8-topcoder-mcp-gateway-and-tool-orchestration)
+9. [Role-Based Adaptive Intelligence](#9-role-based-adaptive-intelligence)
+10. [Storage Resilience Architecture](#10-storage-resilience-architecture)
+11. [WebSocket Streaming Protocol](#11-websocket-streaming-protocol)
+12. [Microsoft Entra ID Configuration](#12-microsoft-entra-id-configuration)
+13. [AWS Bedrock and IAM Configuration](#13-aws-bedrock-and-iam-configuration)
+14. [Environment Variables Reference](#14-environment-variables-reference)
+15. [Component Structure](#15-component-structure)
+16. [API Endpoints Reference](#16-api-endpoints-reference)
+17. [Teams App Manifest and Deployment](#17-teams-app-manifest-and-deployment)
+18. [Local Development and Quick Start](#18-local-development-and-quick-start)
+19. [Production Deployment](#19-production-deployment)
 
 ---
 
-## 🏗 System Architecture
+## 1. Project Philosophy and Design Goals
 
-### High-Level Architecture Diagram
+This application was designed around three governing principles.
+
+**Universal Accessibility.** Rather than restricting access to a specific corporate identity provider, the system supports a dual-mode authentication strategy. When deployed inside Microsoft Teams, the application leverages the native Single Sign-On mechanism built into the Teams JavaScript SDK, silently obtaining a Microsoft Entra ID token. When accessed from a standard web browser or during local development, the system presents a passwordless profile registration form that allows any professional — regardless of organizational affiliation — to create a personalized workspace. This approach ensures that the application is usable in hackathon, demo, and enterprise contexts without changing a single line of code.
+
+**Cognitive Transparency.** Traditional AI chat interfaces hide the reasoning process from the user, presenting only the final synthesized answer. This application exposes the full internal monologue of the AI agent as it executes. Each stage of reasoning — from formulating a retrieval query, to dispatching an enterprise tool, to synthesizing role-adapted prose — is streamed to the frontend in real time and rendered as a collapsible thought accordion. This transparency builds user trust and enables operators to audit the decision-making process of the agent.
+
+**Operational Resilience.** The system is designed to degrade gracefully at every layer. If the PostgreSQL database is unavailable, the storage layer falls back to a high-performance in-memory implementation with an identical interface. If the live Topcoder MCP Gateway is unreachable, the tool orchestrator falls back to a structured local simulation with realistic data and artificial latency. If the AWS Bedrock endpoint is not configured, the LLM service switches to a streaming mock that exercises every code path of the agent pipeline. This ensures that the application is always functional regardless of infrastructure availability.
+
+---
+
+## 2. System Architecture
+
+The architecture is organized into four horizontal layers: the Microsoft Teams client layer, the React frontend layer, the backend server layer, and the external services layer. These layers communicate exclusively through well-defined contracts: REST over HTTP, binary WebSocket frames, and JSON-RPC over HTTP to external services.
 
 ```mermaid
 graph TD
-    subgraph "User Layer"
-        U[👤 Teams / Web User]
+    subgraph "Client Layer"
+        U[User via Teams or Browser]
     end
 
-    subgraph "Microsoft Teams Platform"
-        TEAMS_CLIENT[Teams Desktop / Mobile Client]
-        TEAMS_SDK[Teams JS SDK v2.x]
-        ENTRA[Microsoft Entra ID<br/>Azure AD]
+    subgraph "Microsoft Identity Platform"
+        TEAMS_SDK[Teams JavaScript SDK v2]
+        ENTRA[Microsoft Entra ID - Azure AD]
     end
 
-    subgraph "React Frontend  ─  Vite + Tailwind CSS"
-        LANDING[Landing.tsx<br/>Glassmorphism Login Form]
-        HOME[Home.tsx<br/>Main App Shell]
-        CHAT_UI[ChatInterface.tsx<br/>Streaming Chat + Thought Accordion]
-        SIDEBAR[ChatHistorySidebar.tsx<br/>Conversation History]
-        HEADER[Header.tsx<br/>User Role/Dept Badges]
-        HOOKS[Hooks Layer<br/>useAuth • useTeams • useWebSocket]
+    subgraph "React Frontend - Vite Build System"
+        LANDING[Landing Page - Profile Registration Form]
+        HOME[Home Shell - Conversation Workspace]
+        CHAT_UI[Chat Interface - Thought Accordion and Streaming Renderer]
+        SIDEBAR[Conversation History Sidebar]
+        HEADER[Application Header - Role and Department Badges]
+        HOOKS[React Hooks - useAuth, useTeams, useWebSocket]
     end
 
-    subgraph "TypeScript/Express Backend  ─  Port 5000"
-        ROUTES[routes.ts<br/>REST + WebSocket Router]
-        SESSION_AUTH[replitAuth.ts<br/>Session Manager]
-        TEAMS_MW[teamsAuth.ts<br/>SSO Middleware]
-        STORAGE[ResilientStorage<br/>DB → MemStorage fallback]
-        AI_SVC[aiService.ts<br/>Modular LLM Orchestrator]
-        AGENT_SM[agentState.ts<br/>Step-by-Step State Manager]
-        TOOL_ORCH[toolOrchestrator.ts<br/>MCP Gateway Client]
+    subgraph "TypeScript Primary Backend - Express on Port 5000"
+        ROUTES[Route Controller - REST and WebSocket Multiplexer]
+        SESSION_AUTH[Session Manager - Custom Passwordless Login]
+        TEAMS_MW[Teams SSO Middleware - JWT Validation]
+        STORAGE[Resilient Storage Interface]
+        AI_SVC[AI Service - LLM Orchestrator and Thought Emitter]
+        AGENT_SM[Agent State Manager - 5-Stage Cognitive Pipeline]
+        TOOL_ORCH[Tool Orchestrator - MCP Gateway Client]
     end
 
-    subgraph "Python/FastAPI Backend  ─  Port 8000"
-        PY_MAIN[main.py<br/>FastAPI Router + WebSocket]
-        PY_AUTH[auth.py<br/>SSO + Session Validation]
-        PY_AI[ai_service.py<br/>Python LLM Orchestrator]
-        PY_AGENT[agent_state.py<br/>Python Agentic State]
-        PY_TOOL[tool_orchestrator.py<br/>Python MCP Client]
-        PY_DB[database.py<br/>SQLAlchemy Models]
+    subgraph "Python Secondary Backend - FastAPI on Port 8000"
+        PY_MAIN[FastAPI Application - REST and WebSocket]
+        PY_AUTH[Auth Module - SSO and Session Validation]
+        PY_AI[Python AI Service - Boto3 Bedrock and LangChain]
+        PY_AGENT[Python Agent State Manager]
+        PY_TOOL[Python Tool Orchestrator]
+        PY_DB[SQLAlchemy ORM - Database Access Layer]
     end
 
     subgraph "External Services"
-        BEDROCK[AWS Bedrock<br/>Amazon Titan / Claude]
-        OPENAI[OpenAI GPT-4o<br/>Fallback LLM]
-        MCP[Topcoder MCP Gateway<br/>JSON-RPC Tool Hub]
-        POSTGRES[PostgreSQL / Neon<br/>Cloud Database]
+        BEDROCK[AWS Bedrock - Amazon Titan and Anthropic Claude]
+        OPENAI[OpenAI API - GPT-4o Fallback]
+        MCP[Topcoder MCP Gateway - JSON-RPC Tool Registry]
+        POSTGRES[PostgreSQL - Neon Serverless or Local]
     end
 
-    U --> TEAMS_CLIENT
-    TEAMS_CLIENT --> TEAMS_SDK
+    U --> TEAMS_SDK
     TEAMS_SDK --> ENTRA
-    ENTRA -->|JWT Bearer Token| TEAMS_SDK
+    ENTRA -->|Signed JWT Bearer Token| TEAMS_SDK
     TEAMS_SDK --> HOOKS
 
-    LANDING -->|POST /api/login<br/>Custom Profile| ROUTES
+    LANDING -->|POST profile to /api/login| ROUTES
     HOME --> CHAT_UI
     HOME --> SIDEBAR
     HOME --> HEADER
     CHAT_UI --> HOOKS
-    HOOKS -->|REST + WS| ROUTES
+    HOOKS -->|HTTP REST and WebSocket| ROUTES
 
     ROUTES --> SESSION_AUTH
     ROUTES --> TEAMS_MW
@@ -134,152 +122,110 @@ graph TD
     PY_DB --> POSTGRES
 ```
 
+The TypeScript and Python backends share an identical database schema, meaning that either backend can serve a given frontend session without loss of conversation state. The Python backend is provided as a portable, cloud-agnostic alternative that can be containerized independently and deployed on platforms that do not support the Node.js runtime.
+
 ---
 
-### Full Request Lifecycle Sequence
+## 3. Request Lifecycle and Data Flow
+
+This sequence describes the complete lifecycle of a single conversational turn, from the moment the user presses Send to the moment the final token appears in the message bubble.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as 👤 User (Teams / Browser)
+    actor User
     participant FE as React Frontend
-    participant WS as WebSocket /ws
+    participant WS as WebSocket Channel /ws
     participant BE as Express Backend
-    participant ASM as AgentStateManager
-    participant RAG as RAG Engine
+    participant ASM as Agent State Manager
+    participant RAG as Document Store
     participant TOOL as Tool Orchestrator
     participant MCP as Topcoder MCP Gateway
-    participant LLM as AWS Bedrock / OpenAI / Mock
+    participant LLM as LLM Provider
 
-    User->>FE: Opens App Tab
-    alt Running in Microsoft Teams
-        FE->>FE: Initialize Teams JS SDK
-        FE->>FE: getAuthToken() → Azure AD JWT
-        FE->>BE: Any API call with "Authorization: Bearer <JWT>"
-        BE->>BE: teamsAuth.ts validates token signature & tenant
-        BE-->>FE: 200 OK — SSO session established
-    else Running in Browser (Dev / Standalone)
-        FE->>FE: Show Glassmorphism Login Page
-        User->>FE: Fill profile (email, name, role, dept)
-        FE->>BE: POST /api/login {email, firstName, lastName, role, dept}
-        BE->>BE: Upsert user in MemStorage/PostgreSQL
-        BE-->>FE: 200 OK {userId, email, role, dept}
+    User->>FE: Opens application tab
+
+    alt Session inside Microsoft Teams
+        FE->>FE: Teams SDK initializes and calls getAuthToken()
+        FE->>BE: Any request with Authorization: Bearer JWT
+        BE->>BE: teamsAuth middleware decodes and validates JWT
+        BE->>BE: Extracts oid, upn, name, tid from token claims
+        BE->>BE: Upserts user record in storage
+        BE-->>FE: 200 OK — SSO session bound to userId
+    else Session in standard browser
+        FE->>FE: Renders passwordless profile registration form
+        User->>FE: Submits email, name, role, department
+        FE->>BE: POST /api/login with profile data
+        BE->>BE: Creates or updates user in storage
+        BE->>BE: Binds userId to Express session cookie
+        BE-->>FE: 200 OK — session established
     end
 
-    User->>FE: Type message and Send
-    FE->>WS: WS: {type: "chat_message", conversationId, content, userId}
-    WS->>BE: Message received
-    BE->>BE: Validate conversation ownership
-    BE->>BE: Save user message to storage
-    BE-->>FE: WS: {type: "message", message: {userMessage}}
-    BE->>BE: Create empty AI message (isStreaming=true)
+    User->>FE: Types message and presses Send
+    FE->>WS: Sends JSON frame with type chat_message, conversationId, content, userId
+    WS->>BE: Frame received and parsed
+    BE->>BE: Validates session ownership of conversation
+    BE->>BE: Persists user message to storage
+    BE-->>FE: Confirms user message via stream_chunk frame
+    BE->>BE: Creates AI assistant message record with isStreaming true
 
-    BE->>BE: storage.getUser(userId) → userProfile
-    BE->>ASM: initializeState(conversationId, userId, userProfile)
+    BE->>BE: Loads userProfile from storage
+    BE->>ASM: Initializes agent state for this conversationId and userId
 
-    Note over BE,ASM: Step 1 — RAG Search Strategy
-    BE->>ASM: addStep("RAG Search Strategy", thought, action)
-    BE-->>FE: WS: {type: "agent_thought", step: {...}}
-    FE->>FE: Render pulsing Accordion step #1
+    Note over BE,ASM: Stage 1 — RAG Search Strategy
+    BE->>ASM: Registers step with category RAG Search Strategy
+    BE-->>FE: Emits agent_thought WebSocket frame for Stage 1
+    BE->>RAG: Executes searchDocuments with user message as keyword query
+    RAG-->>BE: Returns matching document chunks ranked by relevance
+    BE->>ASM: Updates Stage 1 observation with retrieved chunk count
+    BE-->>FE: Emits updated agent_thought frame
 
-    BE->>RAG: storage.searchDocuments(userMessage)
-    RAG-->>BE: Matching doc chunks (keyword + ilike)
-    BE->>ASM: step1.observation = "Found N chunks"
-    BE-->>FE: WS: {type: "agent_thought", step: {updated}}
-
-    Note over BE,ASM: Step 2 — Tool Discovery
-    BE->>ASM: addStep("Tool Discovery", thought, action)
-    BE-->>FE: WS: {type: "agent_thought", step: {...}}
-    FE->>FE: Render Accordion step #2
-
-    BE->>BE: analyzeToolRequirement(userMessage) → keywords
-    alt Tools needed
-        BE->>TOOL: invokeTool("project_status" | "user_management" | "data_analysis")
-        alt MCP_GATEWAY_URL configured
-            TOOL->>MCP: POST {jsonrpc:"2.0", method:"tools/call", params}
-            MCP-->>TOOL: JSON result
-        else Mock fallback
-            TOOL->>TOOL: _mockProjectStatus() / _mockUserManagement() etc.
-            TOOL-->>TOOL: Simulated result (800ms delay)
+    Note over BE,ASM: Stage 2 — Tool Discovery
+    BE->>ASM: Registers step with category Tool Discovery
+    BE-->>FE: Emits agent_thought frame for Stage 2
+    BE->>BE: analyzeToolRequirement scans message for trigger keywords
+    alt Tool keyword detected
+        BE->>TOOL: Calls invokeTool with tool name and query string
+        alt MCP Gateway is configured and reachable
+            TOOL->>MCP: Posts JSON-RPC 2.0 tools/call payload with tool name and arguments
+            MCP-->>TOOL: Returns structured JSON result object
+        else Gateway unreachable or not configured
+            TOOL->>TOOL: Executes local mock function with 800ms simulated latency
         end
-        TOOL-->>BE: {toolName, result, status}
-        BE->>ASM: step2.observation = "Tool results received"
-        BE-->>FE: WS: {type: "agent_thought", step: {updated}}
+        TOOL-->>BE: Returns toolName, result, and status
+        BE->>ASM: Updates Stage 2 observation with tool result summary
+        BE-->>FE: Emits updated agent_thought frame
     end
 
-    Note over BE,ASM: Step 3 — Cognitive Synthesis
-    BE->>ASM: addStep("Cognitive Synthesis", thought)
-    BE-->>FE: WS: {type: "agent_thought", step: {...}}
+    Note over BE,ASM: Stage 3 — Cognitive Synthesis
+    BE->>ASM: Registers step with category Cognitive Synthesis
+    BE-->>FE: Emits agent_thought frame for Stage 3
 
-    Note over BE,ASM: Step 4 — Role Personalization
-    BE->>ASM: addStep("Role Personalization", thought)
-    BE-->>FE: WS: {type: "agent_thought", step: {...}}
+    Note over BE,ASM: Stage 4 — Role Personalization
+    BE->>ASM: Registers step with category Role Personalization
+    BE-->>FE: Emits agent_thought frame for Stage 4
 
-    Note over BE,ASM: Step 5 — Self-Correction Quality Gate
-    BE->>ASM: addStep("Self-Correction", thought)
-    BE-->>FE: WS: {type: "agent_thought", step: {...}}
+    Note over BE,ASM: Stage 5 — Self-Correction Quality Gate
+    BE->>ASM: Registers step with category Self-Correction
+    BE-->>FE: Emits agent_thought frame for Stage 5
 
-    BE->>LLM: Invoke LLM with full context prompt (role-adapted system prompt)
-    loop Token Streaming
-        LLM-->>BE: Token chunk
-        BE-->>FE: WS: {type: "stream_chunk", chunk: {type:"content", content}}
-        FE->>FE: Append token to AI message bubble
+    BE->>LLM: Invokes model with role-adapted system prompt, conversation history, RAG context, and tool results
+    loop Token streaming
+        LLM-->>BE: Yields one token chunk
+        BE-->>FE: Emits stream_chunk frame with type content
+        FE->>FE: Appends token to AI message bubble in real time
     end
 
-    BE->>BE: storage.updateMessage(messageId, {content, isStreaming:false})
-    BE-->>FE: WS: {type: "stream_chunk", chunk: {type:"complete"}}
-    FE->>FE: Lock final message; collapse Thought accordion
+    BE->>BE: Updates message record in storage with final content and isStreaming false
+    BE-->>FE: Emits stream_chunk frame with type complete
+    FE->>FE: Locks message bubble and collapses thought accordion
 ```
 
 ---
 
-## 🔬 Component Deep-Dive
+## 4. Database Schema and Relational Model
 
-### TypeScript/Node.js Backend
-
-| File | Role |
-|------|------|
-| `server/index.ts` | Express app bootstrap, middleware, port binding |
-| `server/routes.ts` | REST + WebSocket router, conversation management |
-| `server/replitAuth.ts` | MemoryStore session manager, `/api/login`, `/api/logout` |
-| `server/middleware/teamsAuth.ts` | Azure AD JWT validation, tenant-check, local session fallback |
-| `server/storage.ts` | `IStorage` interface, `ResilientStorage` (DB → MemStorage fallback) |
-| `server/db.ts` | Neon/PostgreSQL Drizzle ORM connection |
-| `server/services/agentState.ts` | Agentic step tracker — categories, thoughts, actions, observations |
-| `server/services/aiService.ts` | Modular LLM orchestrator (Bedrock / OpenAI / Mock), RAG integration, thought streaming |
-| `server/services/toolOrchestrator.ts` | Topcoder MCP Gateway JSON-RPC client + mock tool engine |
-
-### Python/FastAPI Backend
-
-| File | Role |
-|------|------|
-| `server_py/main.py` | FastAPI application, REST endpoints, WebSocket handler |
-| `server_py/auth.py` | Azure AD token validation, session-based user context |
-| `server_py/database.py` | SQLAlchemy models (User, Conversation, Message, Document, ToolInvocation) |
-| `server_py/agent_state.py` | Python mirror of TypeScript AgentStateManager |
-| `server_py/ai_service.py` | Python LLM Orchestrator (Boto3 Bedrock, OpenAI, streaming mock) |
-| `server_py/tool_orchestrator.py` | Topcoder MCP tool invocations + local mock fallbacks |
-| `server_py/requirements.txt` | Python package dependencies |
-
-### Frontend (React / Vite / Tailwind)
-
-| File | Role |
-|------|------|
-| `client/src/App.tsx` | Router — Landing vs Home based on auth state |
-| `client/src/pages/Landing.tsx` | Glassmorphism "Anybody Login" profile builder |
-| `client/src/pages/Home.tsx` | Main shell with sidebar, RAG dialog, Teams status bar |
-| `client/src/components/layout/Header.tsx` | Top navigation — user name, role badge, dept badge |
-| `client/src/components/chat/ChatInterface.tsx` | Chat area, agent thought accordion, streaming rendering |
-| `client/src/components/chat/ChatMessage.tsx` | Individual message bubble with markdown rendering |
-| `client/src/components/chat/ChatInput.tsx` | Input bar with stop-streaming button |
-| `client/src/components/sidebar/ChatHistorySidebar.tsx` | Conversation history sidebar |
-| `client/src/hooks/useAuth.ts` | React Query hook for `/api/auth/user` |
-| `client/src/hooks/useTeams.tsx` | Teams JS SDK initialization, SSO token retrieval |
-| `client/src/hooks/useWebSocket.ts` | WebSocket connection manager with reconnection |
-
----
-
-## 🗄 Database Schema & ERD
+The database is composed of six tables. The schema is defined in TypeScript using Drizzle ORM and mirrored in Python using SQLAlchemy. Both definitions are intentionally kept in sync so that either backend can read and write the same physical tables.
 
 ```mermaid
 erDiagram
@@ -339,404 +285,455 @@ erDiagram
         timestamp created_at
     }
 
-    users ||--o{ conversations : "has many"
+    users ||--o{ conversations : "owns"
     conversations ||--o{ messages : "contains"
     messages ||--o{ tool_invocations : "triggers"
 ```
 
-### Storage Resilience Strategy
+**Sessions** stores signed session cookies managed by Express Session with a MemoryStore or database-backed store. Each session record maps to a user identity.
 
-```mermaid
-flowchart TD
-    START[Server Startup] --> TRY_DB[Try PostgreSQL Connection]
-    TRY_DB --> DB_OK{Connection\nSuccessful?}
-    DB_OK -->|Yes| DRIZZLE[DrizzleStorage\nFull ORM persistence]
-    DB_OK -->|No| MEM[MemStorage\nIn-memory fallback]
-    DRIZZLE --> SERVE[Serve Application]
-    MEM --> SERVE
-    SERVE --> REQUEST[Incoming API Request]
-    REQUEST --> STORAGE[IStorage Interface]
-    STORAGE --> DRIZZLE
-    STORAGE --> MEM
-```
+**Users** stores both SSO-derived identities (populated from JWT claims) and custom profile registrations (populated from the login form). The `role` and `department` fields drive the AI personalization engine.
+
+**Conversations** represents a named dialogue thread owned by exactly one user. Each conversation accumulates an ordered sequence of messages.
+
+**Messages** stores individual turns in a conversation. The `role` field distinguishes user input from assistant output from tool-generated content. The `is_streaming` flag is set true at message creation and flipped false once the LLM finishes generating.
+
+**Tool Invocations** is an audit log of every external tool call made during a message generation cycle. It records the tool name, the input parameters, the result payload, and the final status. This enables full traceability of tool-assisted answers.
+
+**Documents** is the knowledge base for the RAG pipeline. Each document record stores a title, the full text content, and a JSON metadata blob that can hold source attribution, timestamps, and classification labels.
 
 ---
 
-## 🧠 Agentic State Manager & Thought Streaming
+## 5. Agentic State Machine and Cognitive Pipeline
 
-The `AgentStateManager` tracks a multi-step cognitive pipeline per conversation. Each step has a **category**, a **thought** (internal reasoning), an optional **action** (what was dispatched), and an **observation** (what was received).
-
-### Agent Step Categories
+The agent does not issue a single monolithic prompt to the language model. Instead, it executes a structured five-stage pipeline before the LLM call is made. Each stage is represented as a discrete step in the `AgentStateManager`, which is instantiated per conversation turn and serializes its state as WebSocket events for frontend rendering.
 
 ```mermaid
 graph LR
-    subgraph "Agentic Reasoning Pipeline"
-        S1[🔍 RAG Search Strategy<br/>Query formulation,<br/>vector retrieval planning]
-        S2[⚙️ Tool Discovery<br/>MCP schema inspection,<br/>keyword matching]
-        S3[🧩 Cognitive Synthesis<br/>Memory + RAG + Tool result fusion]
-        S4[🎭 Role Personalization<br/>Tone & depth adaptation<br/>for user's professional role]
-        S5[✅ Self-Correction<br/>Quality gate,<br/>security credential audit]
-        S6[💬 LLM Streaming<br/>Final answer token streaming]
+    subgraph "Five-Stage Cognitive Pipeline"
+        S1[Stage 1 — RAG Search Strategy]
+        S2[Stage 2 — Tool Discovery]
+        S3[Stage 3 — Cognitive Synthesis]
+        S4[Stage 4 — Role Personalization]
+        S5[Stage 5 — Self-Correction Quality Gate]
+        S6[LLM Inference and Token Streaming]
     end
 
     S1 --> S2 --> S3 --> S4 --> S5 --> S6
 ```
 
-### WebSocket Event Flow for Thought Streaming
+**Stage 1 — RAG Search Strategy.** The agent formulates a retrieval query from the user's raw input and executes a keyword-based search against the documents table. The query uses a case-insensitive `ILIKE` pattern match against both the `title` and `content` columns. Retrieved chunks are ranked by relevance and the top results are selected for context injection. The thought recorded at this stage describes the retrieval intent; the observation records the number of chunks retrieved and their titles.
 
-```mermaid
-sequenceDiagram
-    participant BE as Backend
-    participant FE as Frontend UI
+**Stage 2 — Tool Discovery.** The agent scans the user message for domain-specific trigger keywords. The keyword taxonomy is organized by tool: project management vocabulary triggers the `project_status` tool, organizational vocabulary triggers `user_management`, and systems observability vocabulary triggers `data_analysis`. When a keyword match is found, the tool orchestrator dispatches an invocation to the Topcoder MCP Gateway. If no keyword is matched, this stage is recorded as a pass-through with a null action.
 
-    BE->>FE: {type:"agent_thought", step:{category:"RAG Search Strategy", thought:"...", action:"searchDocuments"}}
-    Note right of FE: Accordion Step 1 appears with pulsing green dot
+**Stage 3 — Cognitive Synthesis.** At this stage the agent has assembled all available context: the conversation history, the RAG-retrieved document chunks, and any tool result payloads. The thought recorded here describes the fusion strategy — how the agent will weigh structured tool data against unstructured document context and conversational history to form a coherent answer.
 
-    BE->>FE: {type:"agent_thought", step:{...observation:"Found 2 chunks"}}
-    Note right of FE: Step 1 updated with observation badge
+**Stage 4 — Role Personalization.** The agent constructs the final system prompt, injecting role-specific instructions derived from the authenticated user's profile. A Lead Architect receives answers structured as system blueprints with component boundaries. A Data Analyst receives tabular metric grids. A Product Owner receives sprint-board-style status summaries. A researcher receives chain-of-thought traces with probabilistic annotations. Standard users receive plain-language summaries. This personalization is implemented as conditional prompt injection, not as a separate model call.
 
-    BE->>FE: {type:"agent_thought", step:{category:"Tool Discovery", ...}}
-    Note right of FE: Step 2 appears
+**Stage 5 — Self-Correction Quality Gate.** Before invoking the LLM, the agent performs a pre-flight check on the assembled prompt. This stage verifies that no sensitive credentials appear in the context, that the role prompt is grammatically coherent, and that tool result payloads conform to the expected schema. If an anomaly is detected, the agent removes or rewrites the offending fragment before proceeding.
 
-    BE->>FE: {type:"agent_thought", step:{category:"Cognitive Synthesis", ...}}
-    BE->>FE: {type:"agent_thought", step:{category:"Role Personalization", ...}}
-    BE->>FE: {type:"agent_thought", step:{category:"Self-Correction", ...}}
-
-    loop Token by Token
-        BE->>FE: {type:"stream_chunk", chunk:{type:"content", content:"word "}}
-        Note right of FE: Token appended to AI message bubble in real-time
-    end
-
-    BE->>FE: {type:"stream_chunk", chunk:{type:"complete"}}
-    Note right of FE: Accordion collapses; message finalized
-```
-
-### TypeScript AgentStep Interface
-
-```typescript
-interface AgentStep {
-  category: 'RAG Search Strategy' | 'Tool Discovery' | 'Cognitive Synthesis'
-           | 'Role Personalization' | 'Self-Correction' | 'General';
-  thought: string;          // Internal reasoning text
-  action?: string;          // What was dispatched (e.g. "searchDocuments")
-  observation?: string;     // What was received
-  timestamp: string;        // ISO datetime
-}
-```
+**LLM Inference.** The final assembled prompt is submitted to the configured LLM provider. Tokens are streamed back asynchronously and forwarded over the WebSocket connection one chunk at a time. The frontend appends each token to the live message bubble, producing the typewriter streaming effect.
 
 ---
 
-## 🔐 Authentication — SSO & Passwordless Login
+## 6. Authentication Theory — SSO and Passwordless Login
 
-The system supports two simultaneous authentication modes, unified under the same session contract:
-
-### Authentication Flow Decision Tree
+The authentication subsystem implements two parallel trust paths that converge on a unified session model. Both paths ultimately produce the same session contract: a server-side session record containing a `userId` that maps to a row in the `users` table.
 
 ```mermaid
 flowchart TD
-    REQ[Incoming HTTP/WS Request] --> CHECK_BEARER{Has\nAuthorization:\nBearer token?}
+    REQ[Incoming HTTP or WebSocket Request]
+    REQ --> HAS_BEARER{Authorization: Bearer header present?}
 
-    CHECK_BEARER -->|Yes| DECODE[Decode JWT without verify]
-    DECODE --> EXTRACT_TID[Extract tid claim]
-    EXTRACT_TID --> CHECK_TENANT{TEAMS_ALLOWED_TENANT_ID\nconfigured?}
-    CHECK_TENANT -->|Yes| VERIFY_TENANT{tid matches\nallowed tenant?}
-    VERIFY_TENANT -->|No| DENY_403[403 Forbidden]
-    VERIFY_TENANT -->|Yes| VERIFY_SIG[Verify JWT signature<br/>via JWKS endpoint]
-    CHECK_TENANT -->|No| VERIFY_SIG
-    VERIFY_SIG --> SIG_OK{Valid\nsignature?}
-    SIG_OK -->|No| DENY_401[401 Unauthorized]
-    SIG_OK -->|Yes| UPSERT_USER[Upsert user in DB<br/>from token claims]
-    UPSERT_USER --> SET_REQ[Set req.user, req.isAuthenticated]
-    SET_REQ --> NEXT[next() — continue handler]
+    HAS_BEARER -->|Yes| DECODE[Decode JWT without signature verification]
+    DECODE --> EXTRACT[Extract tid, oid, upn, name claims]
+    EXTRACT --> TENANT_CFG{TEAMS_ALLOWED_TENANT_ID configured?}
+    TENANT_CFG -->|Yes| TENANT_MATCH{tid matches configured tenant?}
+    TENANT_MATCH -->|No| DENY_403[403 Forbidden — Cross-tenant access blocked]
+    TENANT_MATCH -->|Yes| VERIFY_SIG[Verify signature against Microsoft JWKS endpoint]
+    TENANT_CFG -->|No| VERIFY_SIG
+    VERIFY_SIG --> SIG_OK{Signature valid?}
+    SIG_OK -->|No| DENY_401[401 Unauthorized — Token integrity failed]
+    SIG_OK -->|Yes| UPSERT[Upsert user record from JWT claims]
+    UPSERT --> BIND[Bind userId to session]
+    BIND --> NEXT[Proceed to route handler]
 
-    CHECK_BEARER -->|No| STRICT_CHECK{TEAMS_SSO_STRICT\n= true?}
-    STRICT_CHECK -->|Yes| DENY_401
-    STRICT_CHECK -->|No| CHECK_SESSION{Session has\nuserId?}
-    CHECK_SESSION -->|No| DENY_401
-    CHECK_SESSION -->|Yes| LOAD_USER[storage.getUser(userId)]
-    LOAD_USER --> USER_EXISTS{User found?}
-    USER_EXISTS -->|No| DENY_401
-    USER_EXISTS -->|Yes| SET_REQ
+    HAS_BEARER -->|No| STRICT{TEAMS_SSO_STRICT = true?}
+    STRICT -->|Yes| DENY_401
+    STRICT -->|No| SESSION{Session contains userId?}
+    SESSION -->|No| DENY_401
+    SESSION -->|Yes| LOAD[Load user from storage by userId]
+    LOAD --> EXISTS{User record found?}
+    EXISTS -->|No| DENY_401
+    EXISTS -->|Yes| BIND
 ```
 
-### Passwordless Login Flow
+**SSO Path — Microsoft Teams Identity.** When the application runs inside the Teams desktop or mobile client, the Teams JavaScript SDK exposes a `getAuthToken()` method that silently retrieves a Microsoft Entra ID access token. This token is a signed JSON Web Token containing the user's object ID, user principal name, display name, and tenant ID as verified claims. The token is attached as a Bearer token on every HTTP request. The server-side `teamsAuth` middleware intercepts this token, fetches the current signing keys from Microsoft's JWKS endpoint, verifies the token signature, validates the audience claim against the registered application client ID, and optionally restricts access to a specific tenant. On successful validation, the JWT claims are used to upsert the user record and bind the session.
 
-```mermaid
-sequenceDiagram
-    actor User
-    participant Landing as Landing.tsx
-    participant API as POST /api/login
+**Passwordless Path — Custom Profile Registration.** When the application is accessed outside Teams, the frontend renders a profile registration form. The user provides their corporate email address, full name, professional role, and department. This information is submitted to the `/api/login` endpoint, which creates or updates the user record in the storage layer and binds the user's database ID to an encrypted Express session cookie. On subsequent requests, the session middleware reads the cookie, extracts the `userId`, and loads the full user profile from storage. This path requires no external identity provider and works in any environment.
 
-    User->>Landing: Fill form (email, firstName, lastName, role, dept)
-    Landing->>API: POST {email, firstName, lastName, role, dept}
-    API->>API: storage.upsertUser(customUser)
-    API->>API: req.session.userId = dbUser.id
-    API-->>Landing: 200 {id, email, role, dept, ...}
-    Landing->>Landing: queryClient.invalidateQueries(["/api/auth/user"])
-    Landing->>Landing: Router redirects to Home
-```
+**Unified Session Contract.** Regardless of which path was used for authentication, every downstream route handler receives a `req.user` object and a `req.isAuthenticated` flag. The AI service, tool orchestrator, and storage layer reference only these normalized fields, making the downstream logic completely agnostic to the authentication method.
 
 ---
 
-## 📚 Retrieval-Augmented Generation Pipeline
+## 7. Retrieval-Augmented Generation Pipeline
+
+RAG addresses the fundamental limitation of language models: their knowledge is frozen at training time and they have no awareness of organization-specific documents, policies, or proprietary data. By retrieving relevant document fragments at query time and injecting them into the model's context window, the system grounds the AI's responses in factual, current, and domain-specific information.
 
 ```mermaid
 flowchart LR
-    subgraph "Document Ingestion"
-        UI_UPLOAD[User uploads .txt/.md via RAG Dialog]
-        UI_UPLOAD --> POST_DOC[POST /api/documents/ingest]
-        POST_DOC --> STORE_DOC[storage.createDocument\ndocuments table]
+    subgraph "Document Ingestion Phase"
+        UI_UPLOAD[User uploads document via RAG Knowledge Base dialog]
+        UI_UPLOAD --> POST_API[POST /api/documents/ingest]
+        POST_API --> STORE_DOC[Persists title, content, metadata to documents table]
     end
 
-    subgraph "RAG Retrieval at Query Time"
-        USER_Q[User sends message]
-        USER_Q --> SEARCH[storage.searchDocuments\nilike keyword search on title + content]
-        SEARCH --> CHUNKS[Matching document chunks]
-        CHUNKS --> CONTEXT[Prepend to system prompt:\n"Relevant Context retrieved from Knowledge Base:\n[Doc 1] Title: content..."]
+    subgraph "Retrieval Phase — executed per user message"
+        MSG[User message arrives at AI Service]
+        MSG --> SEARCH[storage.searchDocuments — ILIKE keyword search on title and content]
+        SEARCH --> CHUNKS[Top matching document records returned]
+        CHUNKS --> FORMAT[Format as numbered context blocks with titles]
     end
 
-    subgraph "LLM Synthesis"
-        CONTEXT --> CONV_HIST[Merge with conversation history]
-        CONV_HIST --> LLM_CALL[AWS Bedrock / OpenAI / Mock]
-        LLM_CALL --> RESPONSE[Role-personalized answer\nciting knowledge base]
+    subgraph "Prompt Assembly and Inference"
+        FORMAT --> SYSTEM_PROMPT[Inject into system prompt as Relevant Knowledge Base Context section]
+        SYSTEM_PROMPT --> CONV_HIST[Append full conversation history]
+        CONV_HIST --> TOOL_RES[Append tool result payloads if present]
+        TOOL_RES --> LLM_CALL[Submit assembled context to LLM provider]
+        LLM_CALL --> ANSWER[Role-adapted answer grounded in retrieved documents]
     end
 ```
 
-### RAG Ingestion API
+The current implementation uses a keyword-based retrieval strategy. Each document stored in the knowledge base is searched using a case-insensitive substring match (`ILIKE`) against both the `title` and `content` fields. Documents where either field contains any word from the user's message are returned as candidate chunks. This approach is computationally inexpensive, requires no external vector database, and is immediately effective for documents with distinctive domain terminology.
 
-```http
-POST /api/documents/ingest
-Authorization: Bearer <token> OR Session Cookie
-
-{
-  "title": "Q4 Release Notes",
-  "content": "Full text of the document...",
-  "metadata": {
-    "source": "teams_tab_ui",
-    "timestamp": "2026-05-26T00:00:00.000Z"
-  }
-}
-```
-
-### RAG Search API
-
-```http
-GET /api/documents/search?q=release+notes
-Authorization: Bearer <token> OR Session Cookie
-
-Response:
-[
-  { "id": "uuid", "title": "Q4 Release Notes", "content": "...", "metadata": {...} }
-]
-```
+A production upgrade path exists to replace keyword retrieval with dense vector retrieval. Document content would be embedded using a sentence transformer model (or the AWS Bedrock Titan Embeddings API), and the resulting embedding vectors stored in a `pgvector`-enabled PostgreSQL extension. At query time, the user message would be embedded using the same model, and a cosine similarity search would retrieve the semantically nearest document fragments regardless of surface-level vocabulary differences.
 
 ---
 
-## ⚙️ Topcoder MCP Gateway Tool Orchestration
+## 8. Topcoder MCP Gateway and Tool Orchestration
+
+The Model Context Protocol (MCP) is an emerging standard for structuring the interface between AI agents and enterprise services. Rather than hardcoding API integrations inside the agent logic, MCP defines a registry of named tools with structured schemas. The agent discovers available tools from the registry and invokes them using a standardized JSON-RPC 2.0 call format.
 
 ```mermaid
 flowchart TD
-    AI_SVC[aiService.ts\nanalyzeToolRequirement] --> KEYWORD{Keyword\nDetected?}
-    KEYWORD -->|"project, status, task"| PT[project_status tool]
-    KEYWORD -->|"user, team, member"| UM[user_management tool]
-    KEYWORD -->|"data, analysis, logs"| DA[data_analysis tool]
+    AI_SVC[AI Service — analyzeToolRequirement]
+    AI_SVC --> KEYWORD{Trigger keyword detected in user message?}
 
-    PT --> ORCH[toolOrchestrator.invokeTool]
+    KEYWORD -->|project, status, task, milestone| PT[Dispatch project_status tool]
+    KEYWORD -->|user, team, member, role, permission| UM[Dispatch user_management tool]
+    KEYWORD -->|data, analysis, logs, uptime, performance| DA[Dispatch data_analysis tool]
+    KEYWORD -->|No match| SKIP[Skip tool invocation — proceed to synthesis]
+
+    PT --> ORCH[Tool Orchestrator — invokeTool]
     UM --> ORCH
     DA --> ORCH
 
-    ORCH --> MCP_CFG{MCP_GATEWAY_URL\nconfigured?}
-    MCP_CFG -->|Yes| MCP_CALL[POST MCP_GATEWAY_URL/call\nJSON-RPC 2.0]
-    MCP_CALL --> MCP_RES{200 OK?}
-    MCP_RES -->|Yes| RESULT[Return result]
-    MCP_RES -->|No| FALLBACK[Fall back to mock]
+    ORCH --> MCP_CFG{MCP_GATEWAY_URL configured and MCP_API_KEY is not mock?}
 
-    MCP_CFG -->|No| MOCK[Local Mock Tools\n800ms simulated latency]
+    MCP_CFG -->|Yes| MCP_CALL[POST to MCP Gateway endpoint with JSON-RPC 2.0 payload]
+    MCP_CALL --> MCP_RESP{HTTP 200 and result field present?}
+    MCP_RESP -->|Yes| RESULT[Return structured result to AI Service]
+    MCP_RESP -->|No| FALLBACK[Fallback to local mock — log gateway error]
+
+    MCP_CFG -->|No| MOCK[Execute local mock function — 800ms artificial latency]
     MOCK --> RESULT
     FALLBACK --> RESULT
 
-    RESULT --> DB_LOG[createToolInvocation\nDB audit log]
-    DB_LOG --> RETURN[Return {toolName, result, status}]
+    RESULT --> DB_AUDIT[Record invocation in tool_invocations table with status and result]
+    DB_AUDIT --> RETURN[Return toolName, result, status to AI Service for context assembly]
 ```
 
-### JSON-RPC Tool Call Payload
+**MCP Gateway Communication.** When the gateway URL is configured, the tool orchestrator constructs a JSON-RPC 2.0 request body containing the method name `tools/call`, the tool name, and a `arguments` object carrying the user's query string. The request is submitted as an HTTP POST to the gateway endpoint with a six-second timeout. The response is expected to contain a `result` field with the structured tool payload. If the gateway returns an HTTP error or a JSON-RPC `error` field, the orchestrator catches the exception and falls back to the local simulation.
 
-```json
-{
-  "jsonrpc": "2.0",
-  "method": "tools/call",
-  "params": {
-    "name": "project_status",
-    "arguments": {
-      "query": "Show current project progress"
-    }
-  },
-  "id": 1716739200
-}
-```
+**Local Mock Simulation.** Each of the three built-in tools has a corresponding local mock function that returns a realistic, fully-populated data structure indistinguishable from a live gateway response. The `project_status` mock returns a project record with named tasks, completion percentages, assignees, and a velocity score. The `user_management` mock returns a paginated user directory with roles, departments, and permission matrices. The `data_analysis` mock returns request volume trends, average response times, error rates, and diagnostic recommendations. An artificial 800ms delay is introduced in the mock path to simulate real network latency and ensure that the frontend's loading states are exercised correctly.
 
-### Registered Tool Capabilities
-
-| Tool Name | Trigger Keywords | Returns |
-|-----------|-----------------|---------|
-| `project_status` | project, status, task, metric | Project name, progress %, tasks completed, velocity scores |
-| `user_management` | user, team, member, role | Total users, active/admin counts, permissions matrix |
-| `data_analysis` | data, analysis, report, uptime, log | Request counts, latency, error rates, trend data |
+**Audit Logging.** Every tool invocation — whether it succeeds, fails, or falls back — is recorded in the `tool_invocations` table with its input parameters, result payload, and status. This provides a complete audit trail of which tool calls were made during which conversational turns, enabling operators to diagnose unexpected AI behavior by replaying the exact inputs and outputs.
 
 ---
 
-## 🎭 Role-Based AI Personalization
+## 9. Role-Based Adaptive Intelligence
 
-The AI adapts its **vocabulary, structure, depth, and content format** based on the authenticated user's professional role and department:
+The system implements role-based personalization at the prompt level. Rather than training a separate model for each professional role, the AI Service constructs a role-specific instruction block that is prepended to the system prompt at inference time. This instruction block modifies the model's output style, vocabulary, structural format, and technical depth without changing the underlying model weights.
 
 ```mermaid
 mindmap
-  root((User Role))
-    Lead Architect
-      System blueprints
-      Component boundaries
-      Modular interface maps
-      Integration metrics
-    Data Analyst
-      Statistical tables
-      Performance averages
-      Error rate distributions
-      Key-value metric grids
-    Product Owner
-      Sprint board status
-      Milestone completions
-      Story point velocity
-      Delivery timelines
-    AI Researcher
-      Chain-of-thought traces
-      Probabilistic reasoning
-      Algorithm analysis
-      Entropy metrics
-    Standard Staff
-      General helpful summaries
-      Plain language answers
-      Step-by-step guides
+    root((Professional Role from User Profile))
+        Lead Architect
+            System blueprint format
+            Component boundary diagrams in prose
+            Integration interface specifications
+            Performance and scalability metrics
+        Data Analyst
+            Tabular metric grids
+            Statistical distribution summaries
+            Error rate and throughput breakdowns
+            Trend analysis with period comparisons
+        Product Owner
+            Sprint board status format
+            Milestone completion percentages
+            Story point velocity and burn-down
+            Delivery risk and timeline projections
+        AI Researcher
+            Chain-of-thought reasoning traces
+            Probabilistic confidence annotations
+            Algorithm complexity analysis
+            Entropy and information-theoretic framing
+        Standard Staff
+            Plain language summaries
+            Step-by-step procedural guides
+            Jargon-free explanations
+            Action-oriented recommendations
 ```
+
+The role-detection logic reads the `role` field from the authenticated user's profile record. This field is populated either from the Teams SSO token's job title claim (when SSO is active) or from the value entered in the profile registration form. The system performs a case-insensitive keyword match against the role string to select the appropriate instruction block. If no role-specific instruction matches, the system defaults to a general professional communication style.
+
+The department field provides a secondary dimension of personalization. An individual with the role of Data Analyst in the IT Security department will receive the same metric-grid formatting style as an analyst in Operations, but the system prompt additionally instructs the model to weight security and compliance terminology more heavily when selecting vocabulary and framing recommendations.
 
 ---
 
-## 🔑 Entra ID (Azure AD) Configuration
+## 10. Storage Resilience Architecture
 
-To enable SSO inside Microsoft Teams, register a multi-tenant app in **Microsoft Entra ID**:
-
-### Step-by-Step Registration
+The storage layer is implemented as a dependency-injected interface (`IStorage`) with two concrete implementations: `DrizzleStorage`, which delegates to a PostgreSQL database via the Drizzle ORM, and `MemStorage`, which maintains all data in JavaScript `Map` objects in process memory.
 
 ```mermaid
 flowchart TD
-    A[Open Azure Portal\nhttps://portal.azure.com] --> B[Microsoft Entra ID\n→ App Registrations\n→ New Registration]
-    B --> C[Set Supported Account Types:\n'Accounts in any organizational directory\nMultitenant']
-    C --> D[Set Redirect URI:\nWeb → https://YOUR_DOMAIN/api/callback]
-    D --> E[Copy Application Client ID\nand Directory Tenant ID]
-    E --> F[Expose an API:\nSet App ID URI:\napi://YOUR_DOMAIN/CLIENT_ID]
-    F --> G[Add scope: access_as_user\nAdmin + users consent]
-    G --> H[Authorize Teams Clients:\n1fec8e78-bce4-4aaf-ab1b-5451cc387264\n5e3ce6c0-2b1f-4285-8d4b-75ee78787346]
-    H --> I[API Permissions:\nMicrosoft Graph → User.Read\nopenid, profile, email, offline_access]
-    I --> J[Update manifest.json\nwebApplicationInfo.id = CLIENT_ID\nresource = api://DOMAIN/CLIENT_ID]
-    J --> K[Update .env:\nTEAMS_APP_CLIENT_ID=\nTEAMS_ALLOWED_TENANT_ID=]
+    STARTUP[Server Startup — server/index.ts] --> TRY[Attempt Drizzle PostgreSQL connection]
+    TRY --> CONN_OK{Connection and schema verification successful?}
+    CONN_OK -->|Yes| DRIZZLE[Instantiate DrizzleStorage — full ORM persistence]
+    CONN_OK -->|No| MEM[Instantiate MemStorage — in-memory fallback]
+    DRIZZLE --> INJECT[Inject into storage singleton]
+    MEM --> INJECT
+    INJECT --> APP[Application serves all routes via IStorage interface]
+
+    APP --> OP[Storage operation called by route handler]
+    OP --> DRIZZLE
+    OP --> MEM
 ```
 
-### JWT Claims Mapping
+Both implementations expose an identical method signature. Route handlers, the AI service, and the tool orchestrator call methods such as `getUser`, `createConversation`, `createMessage`, `searchDocuments`, and `createToolInvocation` without any knowledge of which concrete implementation is active. This design pattern, derived from the repository pattern in domain-driven design, ensures that the application logic is never coupled to a specific persistence technology.
 
-| JWT Claim | Field | Description |
-|-----------|-------|-------------|
-| `oid` or `sub` | userId | Unique user object ID in tenant |
-| `preferred_username` or `upn` | email | User Principal Name |
-| `name` | firstName + lastName | Display name |
-| `tid` | tenantId | Tenant organization ID |
-| `aud` | audience | Must match TEAMS_APP_CLIENT_ID |
+The `MemStorage` implementation maintains all records in `Map` objects keyed by UUID. Insert operations generate a UUID using `crypto.randomUUID()` and store the record. Query operations iterate the map and apply filter predicates. Search operations perform case-insensitive substring matching. The implementation is not persistent across server restarts, but it is sufficient for development and demonstration environments, and for short-lived production deployments where all users are active within a single server process lifetime.
 
 ---
 
-## ☁️ AWS IAM & Bedrock Configuration
+## 11. WebSocket Streaming Protocol
 
-### IAM Policy for Bedrock Access
+All real-time communication between the frontend and backend occurs over a single persistent WebSocket connection established at the `/ws` path. The connection is shared for both sending user messages and receiving AI-generated content, agent thought events, and error notifications.
+
+```mermaid
+sequenceDiagram
+    participant FE as Frontend
+    participant BE as Backend WebSocket Handler
+
+    FE->>BE: Connect to ws://localhost:5000/ws
+
+    FE->>BE: JSON frame — type: chat_message, conversationId, content, userId
+
+    BE-->>FE: JSON frame — type: message, message object with user role and content
+
+    BE-->>FE: JSON frame — type: stream_chunk, messageId, chunk type: agent_thought, step object
+    Note right of FE: Accordion step renders with pulsing indicator
+
+    BE-->>FE: JSON frame — type: stream_chunk, messageId, chunk type: agent_thought, step with observation
+    Note right of FE: Step observation badge updates
+
+    BE-->>FE: JSON frame — type: stream_chunk, messageId, chunk type: content, single token string
+    Note right of FE: Token appended to message bubble character by character
+
+    BE-->>FE: JSON frame — type: stream_chunk, messageId, chunk type: complete
+    Note right of FE: Message bubble finalized, accordion collapses
+
+    BE-->>FE: JSON frame — type: error, message string
+    Note right of FE: Toast notification displayed
+```
+
+The protocol is intentionally asymmetric. The client sends only `chat_message` frames. The server emits multiple frame types: `message` to confirm receipt of the user's input, `stream_chunk` to deliver progressive content (subdivided into `agent_thought`, `content`, and `complete` subtypes), and `error` for exceptional conditions.
+
+The `agent_thought` frame carries a `step` object with four fields: `category` (one of the five pipeline stage names), `thought` (the internal reasoning text), `action` (the operation dispatched, if any), and `observation` (the result of that operation, populated asynchronously after the action completes). The frontend renders each step as an accordion row. The step appears immediately when its `thought` is available, and the `observation` badge is added when the update arrives. This creates a progressive disclosure pattern that accurately reflects the asynchronous nature of the agent's execution.
+
+---
+
+## 12. Microsoft Entra ID Configuration
+
+Enabling SSO inside Microsoft Teams requires registering a multi-tenant application in Microsoft Entra ID and configuring the Teams app manifest to reference it.
+
+```mermaid
+flowchart TD
+    A[Open portal.azure.com] --> B[Navigate to Microsoft Entra ID then App Registrations then New Registration]
+    B --> C[Set Name to Enterprise AI Assistant Teams Tab]
+    C --> D[Set supported account types to Accounts in any organizational directory — Multitenant]
+    D --> E[Set Redirect URI to Web — https://YOUR_DOMAIN/api/callback]
+    E --> F[Copy Application client ID and Directory tenant ID from Overview page]
+    F --> G[Navigate to Expose an API]
+    G --> H[Set Application ID URI to api://YOUR_DOMAIN/CLIENT_ID]
+    H --> I[Add scope named access_as_user with Admin and users consent]
+    I --> J[Add authorized client applications for Teams desktop and mobile clients]
+    J --> K[Navigate to API Permissions]
+    K --> L[Add Microsoft Graph delegated permissions — User.Read, openid, profile, email, offline_access]
+    L --> M[Update manifest.json in the project with CLIENT_ID and YOUR_DOMAIN]
+    M --> N[Update .env with TEAMS_APP_CLIENT_ID and TEAMS_ALLOWED_TENANT_ID]
+```
+
+The two Teams client application IDs that must be added as authorized clients are `1fec8e78-bce4-4aaf-ab1b-5451cc387264` (Teams desktop and mobile) and `5e3ce6c0-2b1f-4285-8d4b-75ee78787346` (Teams web). Both must be authorized for the `access_as_user` scope under the Application ID URI.
+
+**JWT Claims Mapping.** The token issued by Entra ID contains the following claims that the server-side middleware extracts.
+
+| JWT Claim | Purpose |
+|-----------|---------|
+| `oid` or `sub` | Stable unique identifier for the user across sessions |
+| `preferred_username` or `upn` | The user's corporate email address |
+| `name` | The user's display name for profile population |
+| `tid` | The tenant identifier, used for optional tenant restriction |
+| `aud` | The audience, which must equal the registered TEAMS_APP_CLIENT_ID |
+| `exp` | The token expiry timestamp, verified by the JWT library |
+
+---
+
+## 13. AWS Bedrock and IAM Configuration
+
+AWS Bedrock is the primary LLM provider. The service exposes foundation models through a unified API that supports both synchronous invocation and asynchronous streaming. The AI Service uses the streaming endpoint to receive tokens progressively and relay them over the WebSocket connection.
+
+**IAM Policy.** The IAM user or role executing the application must be granted the following permissions at minimum.
 
 ```json
 {
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "BedrockFoundationModelAccess",
-      "Effect": "Allow",
-      "Action": [
-        "bedrock:InvokeModel",
-        "bedrock:InvokeModelWithResponseStream",
-        "bedrock:ListFoundationModels"
-      ],
-      "Resource": [
-        "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-text-express-v1",
-        "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-text-lite-v1",
-        "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-haiku-20240307-v1:0",
-        "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-sonnet-20240229-v1:0"
-      ]
-    }
-  ]
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "BedrockFoundationModelAccess",
+            "Effect": "Allow",
+            "Action": [
+                "bedrock:InvokeModel",
+                "bedrock:InvokeModelWithResponseStream",
+                "bedrock:ListFoundationModels"
+            ],
+            "Resource": [
+                "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-text-express-v1",
+                "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-text-lite-v1",
+                "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-haiku-20240307-v1:0",
+                "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-sonnet-20240229-v1:0"
+            ]
+        }
+    ]
 }
 ```
 
-### Supported Bedrock Models
+**Supported Models.** The application supports four Bedrock foundation models. The active model is selected by the `BEDROCK_MODEL_ID` environment variable or defaults to `amazon.titan-text-express-v1`.
 
-| Model ID | Type | Notes |
-|----------|------|-------|
-| `amazon.titan-text-express-v1` | Default | Cost-effective, streaming |
-| `amazon.titan-text-lite-v1` | Fast | Lower latency |
-| `anthropic.claude-3-haiku-20240307-v1:0` | Balanced | Fast + quality |
-| `anthropic.claude-3-sonnet-20240229-v1:0` | Premium | Highest quality |
+| Model Identifier | Characteristics |
+|-----------------|-----------------|
+| amazon.titan-text-express-v1 | Default — cost-effective, supports streaming, suitable for most enterprise queries |
+| amazon.titan-text-lite-v1 | Fastest — lower latency, appropriate for short factual responses |
+| anthropic.claude-3-haiku-20240307-v1:0 | Balanced — higher reasoning quality with moderate latency |
+| anthropic.claude-3-sonnet-20240229-v1:0 | Premium — highest quality reasoning, suitable for complex analysis tasks |
 
----
-
-## 🔧 Environment Variables Reference
-
-Create a `.env` file in `TeamsAIEmbed/` based on `.env.example`:
-
-```bash
-# ─── DATABASE ──────────────────────────────────────────────────────────────────
-# Local PostgreSQL or Neon serverless connection string
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/teams_ai_assistant
-
-# ─── SESSION ───────────────────────────────────────────────────────────────────
-# Generate with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-SESSION_SECRET=your-random-256-bit-key
-
-# ─── MICROSOFT ENTRA ID SSO ────────────────────────────────────────────────────
-TEAMS_APP_CLIENT_ID=00000000-0000-0000-0000-000000000000
-TEAMS_ALLOWED_TENANT_ID=00000000-0000-0000-0000-000000000000
-TEAMS_SSO_STRICT=false          # Set true in production Teams deployment
-
-# ─── LLM PROVIDER ─────────────────────────────────────────────────────────────
-LLM_PROVIDER=mock               # Options: mock | bedrock | openai
-
-# ─── AWS BEDROCK ───────────────────────────────────────────────────────────────
-AWS_ACCESS_KEY_ID=your-aws-access-key-id
-AWS_SECRET_ACCESS_KEY=your-aws-secret-access-key
-AWS_REGION=us-east-1
-
-# ─── OPENAI (Alternative LLM) ─────────────────────────────────────────────────
-OPENAI_API_KEY=your-openai-api-key
-
-# ─── TOPCODER MCP GATEWAY ─────────────────────────────────────────────────────
-MCP_GATEWAY_URL=https://api.topcoder.com/mcp
-MCP_API_KEY=your-mcp-api-key
-```
+**Model Access.** Foundation models in Bedrock are not enabled by default. Each model must be explicitly enabled in the Bedrock console under Model Access for the target AWS region before the application can invoke it.
 
 ---
 
-## ⚡ Quick Start & Local Development
+## 14. Environment Variables Reference
 
-### Prerequisites
+The following table documents every environment variable recognized by the application.
 
-```bash
-node --version   # v18+ required
-npm --version    # v9+ recommended
-python --version # v3.10+ (for Python backend)
-```
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `DATABASE_URL` | Yes | None | PostgreSQL connection string in the format `postgresql://user:password@host:port/database` |
+| `SESSION_SECRET` | Yes | None | A cryptographically random string of at least 32 characters used to sign session cookies |
+| `TEAMS_APP_CLIENT_ID` | SSO only | None | The Application (client) ID from the Azure App Registration |
+| `TEAMS_ALLOWED_TENANT_ID` | No | None | If set, restricts access to users from this specific Entra ID tenant |
+| `TEAMS_SSO_STRICT` | No | false | When true, rejects any request that does not carry a valid Teams SSO Bearer token |
+| `LLM_PROVIDER` | No | mock | Selects the LLM backend. Accepted values are `mock`, `bedrock`, and `openai` |
+| `AWS_ACCESS_KEY_ID` | Bedrock only | None | AWS IAM access key with Bedrock InvokeModel permissions |
+| `AWS_SECRET_ACCESS_KEY` | Bedrock only | None | AWS IAM secret key corresponding to the access key above |
+| `AWS_REGION` | Bedrock only | us-east-1 | AWS region where Bedrock models are enabled |
+| `OPENAI_API_KEY` | OpenAI only | None | OpenAI platform API key for GPT-4o access |
+| `MCP_GATEWAY_URL` | No | None | Base URL of the Topcoder MCP Gateway, for example `https://api.topcoder.com/mcp` |
+| `MCP_API_KEY` | No | mock | Authorization key for the MCP Gateway. Set to a value beginning with `mock` to force local simulation |
+| `PORT` | No | 5000 | TCP port on which the Express server listens |
 
-### 1. Clone and Install
+---
+
+## 15. Component Structure
+
+### TypeScript Backend
+
+| File | Responsibility |
+|------|---------------|
+| `server/index.ts` | Application bootstrap, middleware registration, server listen |
+| `server/routes.ts` | REST route definitions and WebSocket upgrade handler |
+| `server/replitAuth.ts` | Custom session management and `/api/login` passwordless endpoint |
+| `server/middleware/teamsAuth.ts` | Azure AD JWT validation middleware with JWKS verification |
+| `server/storage.ts` | `IStorage` interface definition, `DrizzleStorage` and `MemStorage` implementations, `ResilientStorage` factory |
+| `server/db.ts` | Drizzle ORM client instantiation against the Neon or local PostgreSQL endpoint |
+| `server/services/agentState.ts` | `AgentStateManager` class — step registration, thought and observation recording, state serialization |
+| `server/services/aiService.ts` | `AIService` class — five-stage pipeline orchestration, RAG context assembly, LLM provider switching, token streaming |
+| `server/services/toolOrchestrator.ts` | `ToolOrchestrator` class — MCP Gateway client, keyword-to-tool mapping, mock tool implementations, audit logging |
+| `server/vite.ts` | Vite development server proxy integration for hot module replacement |
+
+### Python Backend
+
+| File | Responsibility |
+|------|---------------|
+| `server_py/main.py` | FastAPI application instantiation, CORS configuration, REST route handlers, WebSocket endpoint |
+| `server_py/auth.py` | Azure AD token validation using PyJWT, session-based user context extraction |
+| `server_py/database.py` | SQLAlchemy model definitions, session factory, CRUD operation implementations |
+| `server_py/agent_state.py` | Python implementation of `AgentStateManager`, step data class definitions |
+| `server_py/ai_service.py` | Python AI orchestrator using Boto3 for Bedrock streaming, LangChain for chain composition |
+| `server_py/tool_orchestrator.py` | Python MCP Gateway client with `requests` library, mock tool functions with 800ms sleep |
+| `server_py/requirements.txt` | Pinned Python package dependencies |
+
+### React Frontend
+
+| File | Responsibility |
+|------|---------------|
+| `client/src/App.tsx` | Root component — renders `Landing` when unauthenticated, `Home` when authenticated |
+| `client/src/pages/Landing.tsx` | Glassmorphism profile registration form with animated background |
+| `client/src/pages/Home.tsx` | Main workspace shell — sidebar, RAG knowledge base dialog, Teams status bar |
+| `client/src/components/layout/Header.tsx` | Top navigation bar with user avatar, role badge, and department badge |
+| `client/src/components/chat/ChatInterface.tsx` | Primary chat area — renders messages, thought accordion, and streaming indicator |
+| `client/src/components/chat/ChatMessage.tsx` | Individual message bubble with markdown rendering and tool result card attachment |
+| `client/src/components/chat/ChatInput.tsx` | Text input bar with send button and streaming stop button |
+| `client/src/components/sidebar/ChatHistorySidebar.tsx` | Scrollable list of past conversations with create and search controls |
+| `client/src/hooks/useAuth.ts` | React Query hook that fetches and caches the current user from `/api/auth/user` |
+| `client/src/hooks/useTeams.tsx` | Teams SDK initialization hook that retrieves and stores the SSO Bearer token |
+| `client/src/hooks/useWebSocket.ts` | WebSocket connection lifecycle manager with automatic reconnection |
+
+---
+
+## 16. API Endpoints Reference
+
+| Method | Path | Auth Required | Description |
+|--------|------|--------------|-------------|
+| POST | `/api/login` | None | Creates or updates a user record from the submitted profile data and establishes a session |
+| GET | `/api/logout` | Session | Destroys the current session and redirects to the root path |
+| GET | `/api/auth/user` | Session or SSO | Returns the full profile of the currently authenticated user |
+| GET | `/api/conversations` | Session or SSO | Returns all conversations owned by the authenticated user, ordered by last update |
+| POST | `/api/conversations` | Session or SSO | Creates a new conversation with an auto-generated title |
+| GET | `/api/conversations/:id/messages` | Session or SSO | Returns all messages in the specified conversation, ordered by creation time |
+| GET | `/api/conversations/search` | Session or SSO | Searches conversation titles using the `q` query parameter |
+| POST | `/api/documents/ingest` | Session or SSO | Ingests a document into the RAG knowledge base with title, content, and optional metadata |
+| GET | `/api/documents/search` | Session or SSO | Searches the knowledge base using the `q` query parameter |
+| WebSocket | `/ws` | Session or SSO | Bidirectional real-time channel for chat messages and AI streaming |
+
+---
+
+## 17. Teams App Manifest and Deployment
+
+The `manifest.json` file at the project root defines the application's identity within the Microsoft Teams app catalog. It conforms to the Teams manifest schema version 1.16 and declares a single static tab that renders the application's frontend in a full-screen personal tab context.
+
+Before packaging the manifest for upload, two placeholder values must be replaced with real deployment-specific values. The string `<<YOUR_DOMAIN>>` must be replaced with the publicly accessible hostname where the application is hosted, for example `enterprise-ai.azurewebsites.net`. The string `<<TEAMS_APP_CLIENT_ID>>` must be replaced with the Application (client) ID from the Azure App Registration.
+
+The `webApplicationInfo` section of the manifest links the Teams app to the Entra ID registration. The `resource` field must exactly match the Application ID URI configured in the Expose an API section of the Azure portal: `api://YOUR_DOMAIN/CLIENT_ID`. A mismatch between these values is the most common cause of SSO token validation failures.
+
+To publish the application to Teams, create a ZIP archive containing exactly three files: `manifest.json`, `color.png` (192x192 pixel full-color icon), and `outline.png` (32x32 pixel transparent outline icon). Upload this archive through the Microsoft Teams Admin Center under Manage Apps, or use the Developer Portal for Teams for individual developer publishing.
+
+---
+
+## 18. Local Development and Quick Start
+
+**Prerequisites.** Node.js version 18 or higher and npm version 9 or higher are required. Python 3.10 or higher is required only if the Python backend is used.
+
+**Installation.** Clone the repository, navigate to the `TeamsAIEmbed` directory, and install Node.js dependencies.
 
 ```bash
 git clone https://github.com/shsaish006/TeamAiEmbed.git
@@ -744,334 +741,65 @@ cd TeamAiEmbed/TeamsAIEmbed
 npm install --legacy-peer-deps
 ```
 
-### 2. Configure Environment
+**Configuration.** Copy the `.env.example` file to `.env` and populate the required values. For local development with the mock LLM provider, only `DATABASE_URL` and `SESSION_SECRET` are strictly required. Setting `LLM_PROVIDER=mock` allows the application to operate without any AWS or OpenAI credentials.
+
+**Running the Development Server.** The single `npm run dev` command starts the Express backend on port 5000 and the Vite development server in proxy mode. The application is accessible at `http://localhost:5000`.
+
+**Database Initialization.** If a PostgreSQL database is configured, the Drizzle ORM schema must be pushed to create the required tables before the first run.
 
 ```bash
-# Copy the provided .env template and fill your values
-cp .env .env.local
-# Edit .env.local with your specific configuration
+npx drizzle-kit push
 ```
 
-### 3. Start TypeScript Backend + Frontend
-
-```bash
-# Run both Express backend (port 5000) + Vite frontend (port 5173 proxied)
-npm run dev
-```
-
-> The app is now available at **http://localhost:5000**
-
-### 4. (Optional) Start Python Backend
-
-```bash
-cd server_py
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
-```
+If no database is configured, the application automatically uses the in-memory storage fallback and no database setup is required.
 
 ---
 
-## 🚀 Production Deployment
+## 19. Production Deployment
 
-```mermaid
-flowchart TD
-    DEV[Developer Machine] --> BUILD[npm run build]
-    BUILD --> DIST[dist/public/ — Static Assets<br/>dist/index.js — Express Server]
-    DIST --> DOCKER[Docker Multi-Stage Build]
+**Build Process.** The production build compiles the React frontend into optimized static assets and bundles the TypeScript Express server into a single JavaScript file. Both outputs are placed in the `dist/` directory. The Express server then serves both the API routes and the static frontend assets from the same process on the same port.
 
-    subgraph "Docker Build"
-        STAGE1[Stage 1: Node Builder\nnpm ci && npm run build]
-        STAGE2[Stage 2: Runtime Image\nCopy dist/ only]
-        STAGE1 --> STAGE2
-    end
+**Container Deployment.** The application is designed to be containerized as a single Docker image using a multi-stage build. The first stage installs all dependencies and executes the build. The second stage copies only the compiled `dist/` directory and the production dependency manifest, resulting in a minimal final image. The container exposes port 5000 and expects all environment variables to be injected through the container runtime environment, not baked into the image.
 
-    DOCKER --> REGISTRY[Container Registry\nAWS ECR / Docker Hub]
-    REGISTRY --> ECS[AWS ECS / Azure App Service\nPort 5000]
-    ECS --> DB_INIT[Run DB Migrations:\nnpx drizzle-kit push]
+**Production Configuration Checklist.** Before deploying to production, the following configuration items must be verified.
 
-    subgraph "Production Checklist"
-        C1[✅ Set TEAMS_SSO_STRICT=true]
-        C2[✅ Configure HTTPS TLS]
-        C3[✅ Set SESSION_SECRET to random 32+ chars]
-        C4[✅ Set DATABASE_URL to Neon / RDS]
-        C5[✅ Set LLM_PROVIDER=bedrock]
-        C6[✅ Update manifest.json YOUR_DOMAIN]
-    end
-```
-
-### Dockerfile Template
-
-```dockerfile
-# Stage 1: Build
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --legacy-peer-deps
-COPY . .
-RUN npm run build
-
-# Stage 2: Production
-FROM node:20-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package*.json ./
-RUN npm ci --omit=dev --legacy-peer-deps
-EXPOSE 5000
-CMD ["node", "dist/index.js"]
-```
+| Item | Requirement |
+|------|------------|
+| `TEAMS_SSO_STRICT` | Set to `true` to block all non-Teams requests |
+| `SESSION_SECRET` | Must be a unique random value of at least 32 characters, not the development placeholder |
+| `DATABASE_URL` | Must point to a persistent database, not a local development instance |
+| `LLM_PROVIDER` | Set to `bedrock` or `openai` — the mock provider is not appropriate for production |
+| `manifest.json` | Both `<<YOUR_DOMAIN>>` placeholders must be replaced with the live domain |
+| TLS | The application domain must be served over HTTPS — Teams SSO will not function over plain HTTP |
+| Bedrock model access | Required models must be explicitly enabled in the AWS Bedrock console for the target region |
 
 ---
 
-## 🌲 Frontend Component Tree
+## Technology Stack Summary
 
-```
-client/src/
-├── App.tsx                          # Root router (Landing ↔ Home)
-├── main.tsx                         # React DOM mount
-├── index.css                        # Global dark theme tokens
-│
-├── pages/
-│   ├── Landing.tsx                  # Glassmorphism profile login
-│   ├── Home.tsx                     # Main app shell
-│   └── not-found.tsx                # 404 page
-│
-├── components/
-│   ├── layout/
-│   │   └── Header.tsx               # Top bar with role/dept badges
-│   ├── chat/
-│   │   ├── ChatInterface.tsx        # Streaming chat + thought accordion
-│   │   ├── ChatMessage.tsx          # Individual message bubble
-│   │   └── ChatInput.tsx            # Input + stop button
-│   ├── sidebar/
-│   │   └── ChatHistorySidebar.tsx   # Conversation list
-│   └── ui/                          # Shadcn/Radix UI primitives (47 components)
-│
-├── hooks/
-│   ├── useAuth.ts                   # /api/auth/user query
-│   ├── useTeams.tsx                 # Teams JS SDK + SSO token
-│   ├── useWebSocket.ts              # WS connection manager
-│   ├── use-toast.ts                 # Toast notifications
-│   └── use-mobile.tsx               # Responsive breakpoint
-│
-└── lib/
-    ├── queryClient.ts               # React Query + global SSO token setter
-    ├── authUtils.ts                 # isUnauthorizedError helper
-    └── utils.ts                     # cn() className merger
-```
+| Layer | Technology | Version |
+|-------|-----------|---------|
+| Frontend framework | React | 18 |
+| Build tool | Vite | 5 |
+| UI component library | Shadcn UI with Radix primitives | Latest |
+| CSS framework | Tailwind CSS | 3 |
+| Teams integration | @microsoft/teams-js | 2.53 |
+| Server-side state | React Query (TanStack Query) | 5 |
+| TypeScript runtime | Express.js with tsx | 4 |
+| Python runtime | FastAPI with Uvicorn | 0.110 |
+| TypeScript ORM | Drizzle ORM | Latest |
+| Python ORM | SQLAlchemy | 2.0 |
+| Database | PostgreSQL via Neon serverless or local instance | 15+ |
+| Primary LLM | AWS Bedrock — Amazon Titan Text Express | v1 |
+| Fallback LLM | OpenAI GPT-4o | Latest |
+| Development LLM | Built-in streaming mock with role-adaptive output | Internal |
+| Tool orchestration | Topcoder MCP Gateway — JSON-RPC 2.0 | Internal |
+| Authentication | Microsoft Entra ID SSO plus custom passwordless session | — |
+| Real-time transport | WebSocket via the ws library | 8 |
+| Schema validation | Zod with drizzle-zod integration | Latest |
+| Python LLM integration | LangChain with langchain-aws | 0.1 |
+| Python HTTP client | requests | 2.31 |
 
 ---
 
-## 📁 Backend File Structure
-
-```
-TeamsAIEmbed/
-├── server/                          # TypeScript/Express backend
-│   ├── index.ts                     # App entry point
-│   ├── routes.ts                    # REST + WS router
-│   ├── replitAuth.ts                # Session + custom login
-│   ├── storage.ts                   # IStorage + ResilientStorage
-│   ├── db.ts                        # Drizzle ORM connection
-│   ├── vite.ts                      # Dev proxy setup
-│   └── middleware/
-│       └── teamsAuth.ts             # Azure AD JWT middleware
-│   └── services/
-│       ├── agentState.ts            # 5-category agentic state manager
-│       ├── aiService.ts             # LLM orchestrator + thought streaming
-│       └── toolOrchestrator.ts      # MCP Gateway tool invoker
-│
-├── server_py/                       # Python/FastAPI backend (portable)
-│   ├── main.py                      # FastAPI app + WebSocket
-│   ├── auth.py                      # SSO + session validation
-│   ├── database.py                  # SQLAlchemy models + CRUD
-│   ├── agent_state.py               # Python agentic state manager
-│   ├── ai_service.py                # Python LLM orchestrator
-│   ├── tool_orchestrator.py         # Python MCP client + mocks
-│   └── requirements.txt             # Python dependencies
-│
-├── shared/
-│   └── schema.ts                    # Drizzle schema + TypeScript types
-│
-├── client/                          # React frontend (see Frontend tree)
-│
-├── manifest.json                    # Teams App Manifest v1.16
-├── package.json                     # Node.js dependencies + scripts
-├── tsconfig.json                    # TypeScript configuration
-├── vite.config.ts                   # Vite build + proxy config
-├── tailwind.config.ts               # Tailwind CSS design tokens
-├── drizzle.config.ts                # Drizzle ORM push configuration
-└── .env                             # Environment configuration
-```
-
----
-
-## 📡 API Endpoints Reference
-
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| `POST` | `/api/login` | None | Passwordless profile registration |
-| `GET` | `/api/logout` | Session | Clear session and redirect |
-| `GET` | `/api/auth/user` | Session/SSO | Get current user profile |
-| `GET` | `/api/conversations` | Session/SSO | List user conversations |
-| `POST` | `/api/conversations` | Session/SSO | Create a new conversation |
-| `GET` | `/api/conversations/:id/messages` | Session/SSO | Get conversation messages |
-| `GET` | `/api/conversations/search?q=` | Session/SSO | Search conversations by title |
-| `POST` | `/api/documents/ingest` | Session/SSO | Ingest document to RAG base |
-| `GET` | `/api/documents/search?q=` | Session/SSO | Search RAG knowledge base |
-| `WS` | `/ws` | Session/SSO | Real-time chat + thought streaming |
-
----
-
-## 🔌 WebSocket Protocol
-
-### Client → Server Messages
-
-```json
-{
-  "type": "chat_message",
-  "conversationId": "uuid-of-conversation",
-  "content": "Show me the current project status",
-  "userId": "user-id-from-session"
-}
-```
-
-### Server → Client Messages
-
-```json
-// User message confirmation
-{ "type": "message", "message": { "id": "...", "role": "user", "content": "..." } }
-
-// Agent thought step (streams before content)
-{
-  "type": "stream_chunk",
-  "messageId": "ai-message-id",
-  "chunk": {
-    "type": "agent_thought",
-    "step": {
-      "category": "RAG Search Strategy",
-      "thought": "Formulating hybrid retrieval...",
-      "action": "searchDocuments",
-      "observation": "Found 2 matching chunks",
-      "timestamp": "2026-05-26T16:00:00.000Z"
-    }
-  }
-}
-
-// LLM content stream token
-{
-  "type": "stream_chunk",
-  "messageId": "ai-message-id",
-  "chunk": { "type": "content", "content": "Here is " }
-}
-
-// Completion signal
-{
-  "type": "stream_chunk",
-  "messageId": "ai-message-id",
-  "chunk": { "type": "complete" }
-}
-
-// Error
-{ "type": "error", "message": "Access denied" }
-```
-
----
-
-## 📋 Teams App Manifest Setup
-
-```json
-{
-  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.16/MicrosoftTeams.schema.json",
-  "manifestVersion": "1.16",
-  "version": "1.0.0",
-  "id": "your-app-guid",
-  "staticTabs": [{
-    "entityId": "ai_assistant_tab",
-    "name": "AI Assistant Hub",
-    "contentUrl": "https://YOUR_DOMAIN/",
-    "websiteUrl": "https://YOUR_DOMAIN/"
-  }],
-  "webApplicationInfo": {
-    "id": "<<TEAMS_APP_CLIENT_ID>>",
-    "resource": "api://<<YOUR_DOMAIN>>/<<TEAMS_APP_CLIENT_ID>>"
-  }
-}
-```
-
-**Deployment Steps:**
-1. Replace `<<YOUR_DOMAIN>>` and `<<TEAMS_APP_CLIENT_ID>>` with real values
-2. Zip: `manifest.json + outline.png + color.png`
-3. Upload to Teams Admin Center → Manage Apps → Upload custom app
-
----
-
-## 📖 User Guide
-
-### 🔐 Signing In
-
-1. Open the app in your browser or via Microsoft Teams tab
-2. Fill in your **Corporate Email**, **Name**, **Role**, and **Department**
-3. Click **"Sign In & Register"** — your personalized AI workspace activates instantly
-4. Inside Teams, SSO handles login automatically using your Microsoft account
-
-### 💬 Chatting with the AI Agent
-
-1. Click **"New Conversation"** in the sidebar
-2. Type any question — the AI will search your uploaded documents and invoke tools
-3. Watch the **Agent Thoughts** panel expand showing each reasoning step live
-4. The final answer adapts vocabulary and depth for your specific role
-
-### 📚 RAG Knowledge Ingestion
-
-1. Click **"RAG Knowledge Base"** button in the top bar
-2. Upload a `.txt`, `.md`, `.json`, or `.html` file — or paste text directly
-3. Add a document title and click **"Ingest Data"**
-4. The document is stored and instantly available for AI retrieval
-
-### ⚙️ Triggering Enterprise Tools
-
-Type natural language queries:
-
-| Intent | Example Query |
-|--------|--------------|
-| Project status | `"Show current project progress"` |
-| User management | `"How many active users do we have?"` |
-| Performance analysis | `"Analyze server error rate for May"` |
-| Combined | `"Show project tasks and team members"` |
-
-### 🛑 Stopping AI Streaming
-
-Click the **"Stop"** button (appears during active AI generation) to immediately interrupt token streaming.
-
----
-
-## 🧪 Tech Stack Summary
-
-| Layer | Technology |
-|-------|-----------|
-| **Frontend Framework** | React 18 + Vite |
-| **UI Styling** | Tailwind CSS + Shadcn/Radix UI |
-| **State Management** | React Query (TanStack Query v5) |
-| **Teams Integration** | @microsoft/teams-js v2.53 |
-| **TypeScript Backend** | Express.js 4 + tsx runtime |
-| **Python Backend** | FastAPI 0.110 + Uvicorn |
-| **Database ORM (TS)** | Drizzle ORM + Neon serverless |
-| **Database ORM (Py)** | SQLAlchemy 2.0 |
-| **Database** | PostgreSQL (Neon cloud or local) |
-| **LLM Primary** | AWS Bedrock (Amazon Titan Text Express) |
-| **LLM Fallback** | OpenAI GPT-4o |
-| **LLM Dev Mode** | Built-in role-adaptive streaming mock |
-| **Tool Orchestration** | Topcoder MCP Gateway (JSON-RPC 2.0) |
-| **Auth** | Microsoft Entra ID SSO + MemoryStore sessions |
-| **Real-time** | WebSocket (ws library) |
-| **Validation** | Zod + Drizzle-Zod |
-
----
-
-## 📄 License
-
-MIT License — Copyright © 2026 Topcoder Enterprise
-
----
-
-*Built with ❤️ by the Topcoder AI Engineering Team — powered by AWS Bedrock, Microsoft Teams, and LangChain*
+*Enterprise AI Assistant — Microsoft Teams Tab Application. Built for the Topcoder Challenge: AI Agent Embedding in Microsoft Teams.*
