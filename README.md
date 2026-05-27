@@ -28,6 +28,35 @@ A production-grade, full-stack agentic AI assistant embedded in Microsoft Teams.
 
 ---
 
+## Recent Updates
+
+- **Premium UI Overhaul:** Switched from generic blue to a premium monochrome white/dark theme featuring mesh gradients and glassmorphism.
+- **RAG Document Ingestion UI:** Added a dedicated 'Vector RAG Database' dialog for manual `.txt`/`.md` document upload and embedding indexing.
+- **Improved AI Assistant Workflow:** Enhanced the mock LLM streaming provider to seamlessly output RAG text context in the synthesized answer for increased cognitive transparency.
+- **Team Chat Integration:** Implemented an internal user directory sidebar and Real-Time WebSocket Direct Messaging to colleagues.
+- **Auto-Reply Engine:** Mocked a 3-second auto-reply hook that simulates conversational endpoints during Team Chat DMs.
+- **Drizzle Validation Fixes:** Patched Langchain Vector Store and Zod exports for reliable ingestion.
+2. [System Architecture](#2-system-architecture)
+3. [Request Lifecycle and Data Flow](#3-request-lifecycle-and-data-flow)
+4. [Database Schema and Relational Model](#4-database-schema-and-relational-model)
+5. [Agentic State Machine and Cognitive Pipeline](#5-agentic-state-machine-and-cognitive-pipeline)
+6. [Authentication Theory — SSO and Passwordless Login](#6-authentication-theory--sso-and-passwordless-login)
+7. [Retrieval-Augmented Generation Pipeline](#7-retrieval-augmented-generation-pipeline)
+8. [Topcoder MCP Gateway and Tool Orchestration](#8-topcoder-mcp-gateway-and-tool-orchestration)
+9. [Role-Based Adaptive Intelligence](#9-role-based-adaptive-intelligence)
+10. [Storage Resilience Architecture](#10-storage-resilience-architecture)
+11. [WebSocket Streaming Protocol](#11-websocket-streaming-protocol)
+12. [Microsoft Entra ID Configuration](#12-microsoft-entra-id-configuration)
+13. [AWS Bedrock and IAM Configuration](#13-aws-bedrock-and-iam-configuration)
+14. [Environment Variables Reference](#14-environment-variables-reference)
+15. [Component Structure](#15-component-structure)
+16. [API Endpoints Reference](#16-api-endpoints-reference)
+17. [Teams App Manifest and Deployment](#17-teams-app-manifest-and-deployment)
+18. [Local Development and Quick Start](#18-local-development-and-quick-start)
+19. [Production Deployment](#19-production-deployment)
+
+---
+
 ## 1. Project Philosophy and Design Goals
 
 This application was designed around three governing principles.

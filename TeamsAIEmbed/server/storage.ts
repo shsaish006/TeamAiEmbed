@@ -14,6 +14,9 @@ import {
   type InsertToolInvocation,
   type Document,
   type InsertDocument,
+  directMessages,
+  type DirectMessage,
+  type InsertDirectMessage,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, or, ilike } from "drizzle-orm";
@@ -22,6 +25,7 @@ import { nanoid } from "nanoid";
 export interface IStorage {
   // User operations
   getUser(id: string): Promise<User | undefined>;
+  getAllUsers(): Promise<User[]>;
   upsertUser(user: UpsertUser): Promise<User>;
   
   // Conversation operations
@@ -45,6 +49,11 @@ export interface IStorage {
   // RAG document operations
   createDocument(document: InsertDocument): Promise<Document>;
   searchDocuments(query: string): Promise<Document[]>;
+  getAllDocuments(): Promise<Document[]>;
+
+  // Direct Message operations
+  getDirectMessages(user1Id: string, user2Id: string): Promise<DirectMessage[]>;
+  createDirectMessage(message: InsertDirectMessage): Promise<DirectMessage>;
 }
 
 // ------------------------------------------------------------------------------
@@ -56,9 +65,14 @@ export class MemStorage implements IStorage {
   private messagesMap = new Map<string, Message>();
   private toolInvocationsMap = new Map<string, ToolInvocation>();
   private documentsMap = new Map<string, Document>();
+  private directMessagesMap = new Map<string, DirectMessage>();
 
   async getUser(id: string): Promise<User | undefined> {
     return this.usersMap.get(id);
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return Array.from(this.usersMap.values());
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
@@ -191,6 +205,29 @@ export class MemStorage implements IStorage {
       .filter(d => d.title.toLowerCase().includes(query.toLowerCase()) || d.content.toLowerCase().includes(query.toLowerCase()))
       .sort((a, b) => b.createdAt!.getTime() - a.createdAt!.getTime());
   }
+
+  async getAllDocuments(): Promise<Document[]> {
+    return Array.from(this.documentsMap.values())
+      .sort((a, b) => b.createdAt!.getTime() - a.createdAt!.getTime());
+  }
+
+  async getDirectMessages(user1Id: string, user2Id: string): Promise<DirectMessage[]> {
+    return Array.from(this.directMessagesMap.values())
+      .filter(m => (m.senderId === user1Id && m.receiverId === user2Id) || (m.senderId === user2Id && m.receiverId === user1Id))
+      .sort((a, b) => a.createdAt!.getTime() - b.createdAt!.getTime());
+  }
+
+  async createDirectMessage(message: InsertDirectMessage): Promise<DirectMessage> {
+    const newMsg: DirectMessage = {
+      id: nanoid(),
+      senderId: message.senderId,
+      receiverId: message.receiverId,
+      content: message.content,
+      createdAt: new Date(),
+    };
+    this.directMessagesMap.set(newMsg.id, newMsg);
+    return newMsg;
+  }
 }
 
 // ------------------------------------------------------------------------------
@@ -200,6 +237,10 @@ export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users);
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
@@ -323,6 +364,31 @@ export class DatabaseStorage implements IStorage {
       )
       .orderBy(desc(documents.createdAt));
   }
+
+  async getAllDocuments(): Promise<Document[]> {
+    return await db.select().from(documents).orderBy(desc(documents.createdAt));
+  }
+
+  async getDirectMessages(user1Id: string, user2Id: string): Promise<DirectMessage[]> {
+    return await db
+      .select()
+      .from(directMessages)
+      .where(
+        or(
+          and(eq(directMessages.senderId, user1Id), eq(directMessages.receiverId, user2Id)),
+          and(eq(directMessages.senderId, user2Id), eq(directMessages.receiverId, user1Id))
+        )
+      )
+      .orderBy(directMessages.createdAt);
+  }
+
+  async createDirectMessage(message: InsertDirectMessage): Promise<DirectMessage> {
+    const [newMessage] = await db
+      .insert(directMessages)
+      .values(message)
+      .returning();
+    return newMessage;
+  }
 }
 
 // ------------------------------------------------------------------------------
@@ -364,6 +430,10 @@ export class ResilientStorage implements IStorage {
 
   async getUser(id: string): Promise<User | undefined> {
     return await this.execute(s => s.getUser(id));
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await this.execute(s => s.getAllUsers());
   }
 
   async upsertUser(user: UpsertUser): Promise<User> {
@@ -416,6 +486,18 @@ export class ResilientStorage implements IStorage {
 
   async searchDocuments(query: string): Promise<Document[]> {
     return await this.execute(s => s.searchDocuments(query));
+  }
+
+  async getAllDocuments(): Promise<Document[]> {
+    return await this.execute(s => s.getAllDocuments());
+  }
+
+  async getDirectMessages(user1Id: string, user2Id: string): Promise<DirectMessage[]> {
+    return await this.execute(s => s.getDirectMessages(user1Id, user2Id));
+  }
+
+  async createDirectMessage(message: InsertDirectMessage): Promise<DirectMessage> {
+    return await this.execute(s => s.createDirectMessage(message));
   }
 }
 

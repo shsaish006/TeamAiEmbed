@@ -8,6 +8,7 @@ import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAuth } from '@/hooks/useAuth';
 import { apiRequest } from '@/lib/queryClient';
 import type { Message } from '@shared/schema';
+import { motion } from 'framer-motion';
 
 interface ChatInterfaceProps {
   conversationId?: string;
@@ -120,44 +121,45 @@ export function ChatInterface({ conversationId }: ChatInterfaceProps) {
       <ScrollArea className="flex-1 p-6">
         <div className="space-y-6" data-testid="chat-messages">
           {messages.length === 0 ? (
-            <div className="flex items-start space-x-3">
-              <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
-                <i className="fas fa-robot text-primary-foreground text-sm"></i>
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex items-start space-x-3">
+              <div className="w-10 h-10 mesh-accent rounded-full flex items-center justify-center flex-shrink-0 shadow-lg">
+                <i className="fas fa-robot text-white text-sm"></i>
               </div>
               <div className="flex-1">
-                <div className="bg-card border border-border rounded-lg p-4 shadow-sm">
-                  <p className="text-foreground">
-                    Hello! I'm your AI assistant. I can help you with various tasks using our integrated tools. 
-                    Try asking me about project status, user management, or data analysis.
+                <div className="glass-card rounded-2xl p-5 shadow-sm text-sm">
+                  <p className="text-foreground leading-relaxed">
+                    Hello! I'm your enterprise AI assistant powered by LangGraph. I can help you with various tasks using our integrated tools. 
+                    Try asking me about project status, user management, or upload data to the Vector RAG database.
                   </p>
                 </div>
               </div>
-            </div>
+            </motion.div>
           ) : (
             messages.map((message) => (
-              <ChatMessage
-                key={message.id}
-                message={message}
-                isStreaming={message.id === streamingMessageId}
-              />
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} key={message.id}>
+                <ChatMessage
+                  message={message}
+                  isStreaming={message.id === streamingMessageId}
+                />
+              </motion.div>
             ))
           )}
           
           {/* Tool Status Indicator */}
           {toolStatus && (
-            <div className="flex items-start space-x-3">
-              <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
-                <i className="fas fa-robot text-primary-foreground text-sm"></i>
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex items-start space-x-3">
+              <div className="w-8 h-8 mesh-accent rounded-full flex items-center justify-center flex-shrink-0 opacity-80">
+                <i className="fas fa-cog fa-spin text-white text-xs"></i>
               </div>
               <div className="flex-1">
-                <div className="bg-accent border border-border rounded-lg p-3">
-                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                    <div className="w-2 h-2 bg-chart-1 rounded-full animate-pulse"></div>
+                <div className="bg-primary/10 border border-primary/20 rounded-xl p-3 inline-block">
+                  <div className="flex items-center space-x-2 text-xs text-primary font-medium tracking-wide uppercase">
+                    <div className="w-1.5 h-1.5 bg-primary rounded-full animate-pulse"></div>
                     <span data-testid="tool-status">{toolStatus}</span>
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           )}
           
           <div ref={messagesEndRef} />

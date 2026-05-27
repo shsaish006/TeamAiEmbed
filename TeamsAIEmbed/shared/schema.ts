@@ -76,10 +76,19 @@ export const documents = pgTable("documents", {
   metadata: jsonb("metadata").default({}),
   createdAt: timestamp("created_at").defaultNow(),
 });
+export const directMessages = pgTable("direct_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  senderId: varchar("sender_id").notNull().references(() => users.id),
+  receiverId: varchar("receiver_id").notNull().references(() => users.id),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   conversations: many(conversations),
+  sentDirectMessages: many(directMessages, { relationName: "sentMessages" }),
+  receivedDirectMessages: many(directMessages, { relationName: "receivedMessages" }),
 }));
 
 export const conversationsRelations = relations(conversations, ({ one, many }) => ({
@@ -105,6 +114,19 @@ export const toolInvocationsRelations = relations(toolInvocations, ({ one }) => 
   }),
 }));
 
+export const directMessagesRelations = relations(directMessages, ({ one }) => ({
+  sender: one(users, {
+    fields: [directMessages.senderId],
+    references: [users.id],
+    relationName: "sentMessages"
+  }),
+  receiver: one(users, {
+    fields: [directMessages.receiverId],
+    references: [users.id],
+    relationName: "receivedMessages"
+  })
+}));
+
 // Insert schemas
 export const insertConversationSchema = createInsertSchema(conversations).omit({
   id: true,
@@ -127,6 +149,11 @@ export const insertDocumentSchema = createInsertSchema(documents).omit({
   createdAt: true,
 });
 
+export const insertDirectMessageSchema = createInsertSchema(directMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -138,3 +165,5 @@ export type ToolInvocation = typeof toolInvocations.$inferSelect;
 export type InsertToolInvocation = z.infer<typeof insertToolInvocationSchema>;
 export type Document = typeof documents.$inferSelect;
 export type InsertDocument = z.infer<typeof insertDocumentSchema>;
+export type DirectMessage = typeof directMessages.$inferSelect;
+export type InsertDirectMessage = z.infer<typeof insertDirectMessageSchema>;

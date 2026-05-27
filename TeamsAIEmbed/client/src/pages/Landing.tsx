@@ -28,31 +28,37 @@ export default function Landing() {
   // Local login mutation
   const loginMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/login", {
-        email: email.trim(),
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        role: role,
-        department: department,
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          email: email.trim(),
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          role: role,
+          department: department,
+        }),
       });
-      if (!response.ok) {
-        throw new Error("Login failed");
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || "Login failed");
       }
-      return response.json();
+      return res.json();
     },
     onSuccess: (data) => {
       toast({
         title: "Authenticated Successfully",
         description: `Welcome, ${data.firstName || "User"}! Setup completed.`,
       });
-      // Invalidate user query to trigger Router switch
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      // Directly set the cached user so Router switches instantly without a 401 round-trip
+      queryClient.setQueryData(["/api/auth/user"], data);
     },
-    onError: (error) => {
-      console.error(error);
+    onError: (error: any) => {
+      console.error("Login error:", error);
       toast({
-        title: "Authentication Failed",
-        description: "Please check your inputs and try again.",
+        title: "Login Failed",
+        description: error?.message || "Please check your inputs and try again.",
         variant: "destructive",
       });
     },

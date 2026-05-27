@@ -5,8 +5,9 @@ import { storage } from "./storage";
 import { setupAuth } from "./replitAuth";
 import { validateTeamsSSO } from "./middleware/teamsAuth";
 import { aiService } from "./services/aiService";
-import { insertConversationSchema, insertMessageSchema } from "@shared/schema";
+import { insertConversationSchema, insertMessageSchema, insertDirectMessageSchema } from "@shared/schema";
 import { z } from "zod";
+import { ragService } from "./services/ragService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -21,6 +22,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Get all users for internal chat sidebar
+  app.get('/api/users', validateTeamsSSO, async (req: any, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching all users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  // Direct messages endpoints
+  app.get('/api/direct-messages/:otherUserId', validateTeamsSSO, async (req: any, res) => {
+    try {
+      const currentUserId = req.user.claims.sub;
+      const { otherUserId } = req.params;
+      const messages = await storage.getDirectMessages(currentUserId, otherUserId);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching direct messages:", error);
+      res.status(500).json({ message: "Failed to fetch direct messages" });
+    }
+  });
+
+  // Seeding endpoint
+  app.post('/api/seed-users', async (req: any, res) => {
+    try {
+      const firstNames = ["Aarav", "Vivaan", "Aditya", "Vihaan", "Arjun", "Sai", "Rayaan", "Ayaan", "Krishna", "Ishaan", "Shaurya", "Atharv", "Ananya", "Myra", "Saanvi", "Aadya", "Kiara", "Prisha", "Ira", "Riya", "Aarohi", "Avni", "Diya", "Ahana", "Sia", "Navya", "Meera", "Kavya", "Isha", "Aditi"];
+      const lastNames = ["Sharma", "Verma", "Patel", "Singh", "Kumar", "Gupta", "Deshmukh", "Joshi", "Reddy", "Rao", "Nair", "Iyer", "Chopra", "Malhotra", "Kaur", "Das", "Bose", "Mehta", "Shah", "Agarwal"];
+      const organizations = ["TechMahindra", "Infosys", "TCS", "Wipro", "HCL", "Reliance", "Tata Motors", "Mahindra", "L&T", "Adani"];
+      const roles = ["Software Engineer", "Product Manager", "Data Scientist", "DevOps Engineer", "UI/UX Designer", "HR Manager", "Marketing Executive"];
+
+      let count = 0;
+      for (let i = 0; i < 65; i++) {
+        const fn = firstNames[Math.floor(Math.random() * firstNames.length)];
+        const ln = lastNames[Math.floor(Math.random() * lastNames.length)];
+        const org = organizations[Math.floor(Math.random() * organizations.length)];
+        const role = roles[Math.floor(Math.random() * roles.length)];
+        
+        await storage.upsertUser({
+          email: `${fn.toLowerCase()}.${ln.toLowerCase()}${i}@${org.toLowerCase().replace(/\\s+/g, '')}.com`,
+          firstName: fn,
+          lastName: ln,
+          role: role,
+          department: org,
+          profileImageUrl: `https://i.pravatar.cc/150?u=${i}indian`
+        });
+        count++;
+      }
+      res.json({ message: `Successfully seeded ${count} Indian employee profiles.` });
+    } catch (error) {
+      console.error("Error seeding users:", error);
+      res.status(500).json({ message: "Failed to seed users" });
     }
   });
 
@@ -93,12 +150,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!title || !content) {
         return res.status(400).json({ message: "Title and content are required" });
       }
+      
+      // Save to standard relational db
       const document = await storage.createDocument({
         title,
         content,
         metadata: metadata || {},
       });
-      res.json(document);
+
+      // Also ingest into Vector Store for true semantic RAG
+      const chunksIngested = await ragService.ingestDocument(title, content, metadata);
+
+      res.json({ ...document, chunksIngested });
     } catch (error) {
       console.error("Error ingesting document:", error);
       res.status(500).json({ message: "Failed to ingest document" });
@@ -112,11 +175,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!query) {
         return res.status(400).json({ message: "Query parameter 'q' is required" });
       }
-      const results = await storage.searchDocuments(query);
+      
+      // Use true semantic search via RAG Service
+      const results = await ragService.searchDocuments(query);
       res.json(results);
     } catch (error) {
       console.error("Error searching documents:", error);
       res.status(500).json({ message: "Failed to search documents" });
+    }
+  });
+
+  // Get all documents route
+  app.get('/api/documents', validateTeamsSSO, async (req: any, res) => {
+    try {
+      const documents = await storage.getAllDocuments();
+      res.json(documents);
+    } catch (error) {
+      console.error("Error fetching documents:", error);
+      res.status(500).json({ message: "Failed to fetch documents" });
     }
   });
 
@@ -132,7 +208,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         const message = JSON.parse(data.toString());
         
-        if (message.type === 'chat_message') {
+        if (message.type === 'direct_message') {
+          const { receiverId, content, senderId } = message;
+          
+          const dmData = insertDirectMessageSchema.parse({
+            senderId,
+            receiverId,
+            content
+          });
+
+          const savedMessage = await storage.createDirectMessage(dmData);
+          
+          // Broadcast to everyone (in a real app, only broadcast to receiverId's socket)
+          wss.clients.forEach((client) => {
+            if (client.readyState === WebSocket.OPEN) {
+              client.send(JSON.stringify({
+                type: 'direct_message',
+                message: savedMessage
+              }));
+            }
+          });
+
+          // Mock Auto-Reply Logic for testing purposes
+          setTimeout(async () => {
+             try {
+               const replyData = insertDirectMessageSchema.parse({
+                 senderId: receiverId,
+                 receiverId: senderId,
+                 content: `Thanks for reaching out! I'm currently reviewing your message and will get back to you shortly.`
+               });
+               const savedReply = await storage.createDirectMessage(replyData);
+               wss.clients.forEach((client) => {
+                 if (client.readyState === WebSocket.OPEN) {
+                   client.send(JSON.stringify({
+                     type: 'direct_message',
+                     message: savedReply
+                   }));
+                 }
+               });
+             } catch (err) {
+               console.error('Failed to generate auto-reply:', err);
+             }
+          }, 3000); // 3-second delay for a realistic feel
+        }
+        else if (message.type === 'chat_message') {
           const { conversationId, content, userId } = message;
           
           // Verify user has access to conversation
@@ -163,6 +282,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             content: '',
             isStreaming: true,
           });
+
+          // Broadcast AI message shell so client UI can stream into it
+          ws.send(JSON.stringify({
+            type: 'message',
+            message: aiMessage,
+          }));
 
           // Fetch user profile to customize reasoning style and pass to agentStateManager
           const dbUser = await storage.getUser(userId);
